@@ -24,14 +24,16 @@ npm run deploy       # 构建 + 提交 + 推送到 GitHub Pages
 
 ```
 blog_site/
-├─ src/                    ← 你只需要碰这里
+├─ src/                    ← 你只需要碰这里（也是 Obsidian 的 vault）
 │  ├─ posts/               ← 文章，一篇一个 .md
 │  │  ├─ 2026-11-02-4k-video-on-web.md
 │  │  ├─ 2026-10-27-msvc-moved-to-d.md
 │  │  └─ 2026-10-12-lights-ec-bios.md
+│  ├─ assets/              ← Obsidian 粘贴的截图落在这里，构建时合并进 /assets
 │  ├─ about.md             ← 「关于」页
 │  ├─ style.css            ← 全站样式
 │  ├─ app.js               ← 全站交互（星空视差、滚动进度、热刷新轮询…）
+│  ├─ .obsidian/app.json   ← 预置好的 Obsidian 配置（附件夹、链接格式）
 │  └─ _legacy-index.html.bak   ← 改造前那个手写单页的备份，留着对照
 │
 ├─ assets/                 ← 图片、视频等静态资源（原样拷到产物里）
@@ -143,6 +145,94 @@ npm run dev
 打开 http://localhost:4321/ 。改 `src/` 下任何文件、改 `site.config.json`，**存盘就自动重建并刷新页面**，不用手动 `npm run build`。
 
 想换个端口：`npm run dev -- --port 8080`
+
+---
+
+## 用 Obsidian 写（推荐）
+
+这个博客**原生兼容 Obsidian**。不用装插件，不用导出，直接把 `src/` 当 vault 打开就能写。
+
+### 打开
+
+Obsidian → **Open folder as vault** → 选
+
+```
+C:\Users\jiang\Documents\deepseek-harness\default-workspace\blog_site\src
+```
+
+配置已经预置在 [`src/.obsidian/app.json`](src/.obsidian/app.json)，第一次打开就生效：
+
+| 设置项 | 值 | 为什么 |
+| --- | --- | --- |
+| 附件默认位置 | `assets` 文件夹 | 粘贴的截图落在 `src/assets/`，构建时自动合并到网站的 `/assets/` |
+| 新建链接格式 | 基于 vault 根目录的绝对路径 | 生成 `/assets/xxx.png`，正好是网站能认的路径 |
+| 使用 Wiki 链接 | **关** | 生成标准 Markdown 链接 |
+| 新建笔记位置 | `posts` 文件夹 | 新笔记直接落在文章目录 |
+
+> 如果你的 Obsidian 已经打开过这个 vault 并覆盖了配置，手动确认这三项：
+> **设置 → 文件与链接** → 「新建附件的默认位置」= 指定文件夹 `assets`；
+> 「新建链接的格式」= 基于 vault 根目录的绝对路径；「使用 Wiki 链接」= 关。
+
+### 写
+
+在 `posts/` 里新建笔记，**文件名写成 `YYYY-MM-DD-随便什么.md`**（日期和网址都从这里取），
+然后在最上面加 front-matter（Obsidian 会显示成「属性」面板，可以直接点着填）：
+
+```yaml
+---
+title: 我的文章标题
+date: 2026-12-24
+excerpt: 首页卡片上显示的那句话
+tags: [随笔]
+draft: true
+---
+```
+
+不想手打 front-matter 的话，在终端跑 `npm run new -- "标题" --draft`，再去 Obsidian 里打开生成的文件写正文。
+
+### 边写边看
+
+另开一个终端：
+
+```bash
+npm run dev
+```
+
+浏览器开 http://localhost:4321/ ，**在 Obsidian 里存盘，网页自动刷新**。
+
+草稿（`draft: true`）在本地预览是**看得见**的，卡片上有虚线「草稿」标签、文章顶上有条提示；
+但 `npm run deploy` 正式发布时会跳过它。写完改成 `draft: false` 再发布。
+
+### Obsidian 特有记法的处理
+
+Obsidian 有几套自己的写法，marked 不认识。构建时会自动翻译：
+
+| 你写的 | 网页上变成 |
+| --- | --- |
+| `![[图片.png]]` / `![[图片.png\|说明]]` | `<img src="/assets/图片.png">` |
+| `> [!note] 标题` / `> [!tip]` / `> [!warning]` | 引用块 + 粗体标题 |
+| `==高亮==` | `<mark>高亮</mark>`（暗金色底） |
+| `%%私有注释%%` | **整段删掉**，不发布 |
+| `[[双向链接]]` / `[[目标\|显示]]` | 纯文本（站内没有对应网址，留死链更糟） |
+
+**代码块和行内代码里的内容一律不动** —— 所以你想在文章里*展示*这些记法本身，
+用 `` `[[这样]]` `` 或围栏代码块包起来就行。
+
+想链到站内其他页面，写标准 Markdown 链接：`[归档](/archive/)`、`[某篇文章](/posts/slug/)`。
+
+### 图片
+
+直接往笔记里**粘贴截图**（Ctrl+V）或拖文件进去，Obsidian 会存到 `src/assets/` 并插入引用。
+构建时 `src/assets/` 会合并进网站的 `assets/`，网址是 `/assets/<文件名>`。
+
+手写的话就写 `![说明](/assets/xxx.jpg)`，路径以 `/` 开头。
+
+> 图片文件名建议用英文/数字，中文名也能用（会自动 URL 编码），但换机器同步时容易出乱子。
+
+### 哪些东西别在 Obsidian 里改
+
+`src/style.css` 和 `src/app.js` 会在 Obsidian 文件列表里出现（因为 vault 就是 `src/`），
+它们是全站样式和交互脚本，用别的编辑器改更合适。生成的 HTML 在 vault 外面，看不到，也就误改不了。
 
 ---
 
@@ -291,7 +381,16 @@ npm run deploy
 浏览器硬刷新 `Ctrl + F5`。`assets/style.css` 是拷过去的，改了 `src/style.css` 存盘后 dev 服务器会自动重建。
 
 **文章没出现在首页**
-检查 front-matter 里是不是 `draft: true`。草稿默认不构建，临时想看就 `npm run build -- --drafts`。
+检查 front-matter 里是不是 `draft: true`。草稿在 `npm run dev` 里看得见（带「草稿」标签），
+但 `npm run deploy` 会跳过。想临时把草稿也构建出来：`npm run build -- --drafts`。
+
+**Obsidian 里粘贴的图片在网页上不显示**
+图片应该在 `src/assets/` 里，网页上的地址是 `/assets/<文件名>`。如果 Obsidian 把它存到了
+别的地方（比如 vault 根目录或 `posts/` 旁边），去 **设置 → 文件与链接 → 新建附件的默认位置**
+改成「指定文件夹」`assets`，然后把已经存错的图片挪过去。
+
+**Obsidian 把 `[[链接]]` 或 `==高亮==` 原样显示在网页上了**
+说明它出现在代码块或行内代码里 —— 那是故意的，代码内容一律不翻译。想让它生效就把它移出代码块。
 
 **部署上去图片/样式全 404**
 `baseUrl` 不对。项目页必须是 `/<仓库名>/`。直接跑一次 `npm run deploy`，它会自己算好写回配置。

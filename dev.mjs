@@ -50,7 +50,9 @@ let pending = false;
 
 function runBuild() {
   building = true;
-  const r = spawnSync(process.execPath, [join(ROOT, 'build.mjs'), '--dev'], {
+  // 本地预览一定带上草稿：写的时候就要看得见。
+  // 正式发布（deploy.mjs）不加 --drafts，所以 draft: true 的文章永远不会上线。
+  const r = spawnSync(process.execPath, [join(ROOT, 'build.mjs'), '--dev', '--drafts'], {
     cwd: ROOT,
     stdio: 'inherit',
   });

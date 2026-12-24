@@ -11,6 +11,16 @@ desktop.ini
 .tmp/
 *.tmp
 
+# Obsidian：src/.obsidian/app.json 是共享配置（附件文件夹、链接格式），要提交；
+# 下面这些是个人工作区状态，换台机器就不一样，忽略掉。
+.obsidian/workspace.json
+.obsidian/workspace-mobile.json
+.obsidian/cache/
+.obsidian/graph.json
+.obsidian/hotkeys.json
+.obsidian/appearance.json
+.trash/
+
 # 注意：生成的 HTML（index.html、posts/、archive/、about/、rss.xml、sitemap.xml）
 # 是【故意提交】的 —— GitHub Pages 直接托管这些静态文件，不需要在服务器上构建。
 # 如果你以后改用 GitHub Actions 自动构建，再把它们加进这里。

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 120" width="320" height="120" role="img" aria-label="Obsidian 附件测试图">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1a1712"/>
+      <stop offset="1" stop-color="#0b0a09"/>
+    </linearGradient>
+  </defs>
+  <rect width="320" height="120" rx="10" fill="url(#g)" stroke="#cf9a5c" stroke-opacity=".35"/>
+  <circle cx="60" cy="60" r="26" fill="none" stroke="#cf9a5c" stroke-opacity=".55"/>
+  <circle cx="60" cy="60" r="13" fill="#cf9a5c" fill-opacity=".22"/>
+  <text x="104" y="55" fill="#e8e2d8" font-family="ui-monospace, Consolas, monospace" font-size="14">src/assets/ 里的图片</text>
+  <text x="104" y="78" fill="#cf9a5c" font-family="ui-monospace, Consolas, monospace" font-size="12">构建时自动合并进 /assets/</text>
+</svg>

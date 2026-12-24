@@ -143,8 +143,62 @@ function parseFrontMatter(text) {
 }
 
 /* ------------------------------------------------------------ Markdown */
+
+/* ===== Obsidian 语法兼容 =====
+   很多人用 Obsidian 写。Obsidian 有几套自己的记法，marked 不认识，
+   直接构建会漏出一堆 [[方括号]] 和 ==等号==。这里先翻译成标准 Markdown。
+   两层保护：跳过围栏代码块内部，也跳过行内 `代码` —— 免得把示例改坏。 */
+function eachLine(md, fn) {
+  let inFence = false;
+  const out = [];
+  for (const line of String(md).split('\n')) {
+    if (/^\s*(```|~~~)/.test(line)) { inFence = !inFence; out.push(line); continue; }
+    out.push(inFence ? line : outsideInlineCode(line, fn));
+  }
+  return out.join('\n');
+}
+
+// 按 `code` / ``code`` 切分，奇数下标是代码段，原样保留
+function outsideInlineCode(line, fn) {
+  return line
+    .split(/(``[^`]*``|`[^`\n]*`)/g)
+    .map((seg, i) => (i % 2 === 1 ? seg : fn(seg)))
+    .join('');
+}
+
+function normalizeObsidian(md) {
+  return eachLine(md || '', (line) => {
+    // %%只有自己能看到的注释%% —— 不发布
+    line = line.replace(/%%[\s\S]*?%%/g, '');
+
+    // > [!note] 标题   →   > **标题**     （Obsidian 的 callout）
+    line = line.replace(/^(\s*>\s*)\[!\w+\][+-]?\s*(.*)$/,
+      (_m, q, title) => q + (title.trim() ? `**${title.trim()}**` : ''));
+
+    // ![[图片.png]] / ![[图片.png|说明]] / ![[图片.png|400]]  →  ![说明](/assets/图片.png)
+    line = line.replace(/!\[\[([^\]|]+)(?:\|([^\]]*))?\]\]/g, (_m, target, alt) => {
+      const t = target.trim();
+      const src = /^(https?:)?\/\//.test(t) || t.startsWith('/') || t.startsWith('data:')
+        ? t
+        : `/assets/${t.replace(/^\.?\//, '')}`;
+      let a = String(alt || '').trim();
+      if (/^\d+(x\d+)?$/.test(a)) a = '';          // |400 这种是尺寸，不是说明文字
+      return `![${a || t}](${src})`;
+    });
+
+    // [[目标|显示]] / [[目标]]  →  纯文本。站内没有对应网址，留个死链更糟。
+    line = line.replace(/\[\[([^\]|]+)(?:\|([^\]]*))?\]\]/g,
+      (_m, target, label) => String(label || target).trim());
+
+    // ==高亮==  →  <mark>高亮</mark>
+    line = line.replace(/==([^=\n]+)==/g, '<mark>$1</mark>');
+
+    return line;
+  });
+}
+
 function renderMarkdown(md) {
-  let html = marked.parse(md || '');
+  let html = marked.parse(normalizeObsidian(md));
   const toc = [];
   const used = new Set();
 
@@ -220,6 +274,7 @@ function loadPosts() {
   for (const file of files) {
     const raw = readFileSync(join(POSTS_DIR, file), 'utf8');
     const { data, body } = parseFrontMatter(raw);
+    const md = normalizeObsidian(body);   // 摘要/字数也按翻译后的正文算
 
     // 文件名 YYYY-MM-DD-slug.md 提供默认日期和 slug
     const base = file.replace(/\.md$/i, '');
@@ -242,15 +297,15 @@ function loadPosts() {
       title,
       date,
       updated: data.updated ? String(data.updated).slice(0, 10) : null,
-      excerpt: data.excerpt ? String(data.excerpt) : makeExcerpt(body),
+      excerpt: data.excerpt ? String(data.excerpt) : makeExcerpt(md),
       tags: Array.isArray(data.tags) ? data.tags.map(String) : (data.tags ? [String(data.tags)] : []),
       cover: data.cover ? String(data.cover) : null,
       draft,
       toc,
       html,
       url,
-      minutes: readingTime(body),
-      words: String(body).replace(/\s/g, '').length,
+      minutes: readingTime(md),
+      words: String(md).replace(/\s/g, '').length,
     });
   }
 
@@ -362,8 +417,9 @@ ${DEV_SNIPPET}
 
 /* ================================================================ 各页面 */
 function postCard(p) {
-  const tags = p.tags.length
-    ? `<span class="tags">${p.tags.slice(0, 3).map((t) => `<i class="tag">${esc(t)}</i>`).join('')}</span>`
+  const draft = p.draft ? '<i class="tag tag--draft">草稿</i>' : '';
+  const tags = (p.tags.length || p.draft)
+    ? `<span class="tags">${draft}${p.tags.slice(0, 3).map((t) => `<i class="tag">${esc(t)}</i>`).join('')}</span>`
     : '';
   return `      <a class="post" href="${u(p.url)}">
         <time>${fmtDots(p.date)}</time>
@@ -504,11 +560,16 @@ ${p.toc.map((t) => `    <li class="${t.lvl === 3 ? 'lv3' : 'lv2'}"><a href="#${t
   </nav>`
     : '';
 
+  const draftNote = p.draft
+    ? `<div class="draft-note"><b>草稿</b> 只在本地预览可见，<code>npm run deploy</code> 不会发布它。写完后把 front-matter 里的 <code>draft: true</code> 改成 <code>false</code>（或删掉那一行）。</div>`
+    : '';
+
   const content = `
 <main>
   <article class="doc-wrap">
     <div class="doc-head">
       <div class="crumb"><a href="${u('/')}">首页</a> / <a href="${u('/archive/')}">文章</a></div>
+      ${draftNote}
       <h1>${esc(p.title)}</h1>
       <div class="doc-meta">
         <time datetime="${p.date}">${fmtCn(p.date)}</time>
@@ -739,6 +800,12 @@ function build() {
   mkdirSync(join(ROOT, 'assets'), { recursive: true });
   cpSync(join(SRC, 'style.css'), join(ROOT, 'assets', 'style.css'));
   cpSync(join(SRC, 'app.js'), join(ROOT, 'assets', 'app.js'));
+
+  // 用 Obsidian 写的话，粘贴的图片会落进 vault 里的附件文件夹。
+  // vault 开在 src/ 时就是 src/assets/ —— 一并合并进 assets/，网址仍然是 /assets/xxx。
+  if (existsSync(join(SRC, 'assets'))) {
+    cpSync(join(SRC, 'assets'), join(ROOT, 'assets'), { recursive: true });
+  }
 
   const ms = Date.now() - t0;
   console.log(`构建完成 · ${posts.length} 篇文章 · ${written.length} 个文件 · ${ms}ms · baseUrl=${BASE}`);
