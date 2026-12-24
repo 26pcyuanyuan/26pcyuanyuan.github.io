@@ -14,8 +14,8 @@
  *   项目页    https://<你>.github.io/<repo>/     → baseUrl "/<repo>/"
  */
 
-import { execFileSync, spawnSync } from 'node:child_process';
-import { readFileSync, writeFileSync, existsSync, readdirSync, statSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { readFileSync, writeFileSync, existsSync, readdirSync, statSync, openSync, closeSync, rmSync, mkdirSync } from 'node:fs';
 import { join, dirname, resolve, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -38,23 +38,35 @@ const warn = (s) => say(`  ${YELLOW}!${OFF} ${s}`);
 const die = (s) => { say(`  ${RED}×${OFF} ${s}`); process.exit(1); };
 
 /* ------------------------------------------------------------------ git */
-function git(args, { capture = false, allowFail = false } = {}) {
-  const r = spawnSync('git', args, {
-    cwd: ROOT,
-    stdio: capture ? ['ignore', 'pipe', 'pipe'] : 'inherit',
-    encoding: 'utf8',
-  });
-  if (r.error) die(`git 执行失败: ${r.error.message}`);
-  if (r.status !== 0 && !allowFail) {
-    if (capture) die(`git ${args.join(' ')} 失败\n${(r.stderr || '').trim()}`);
-    process.exit(r.status || 1);
+// 取 git 的输出。不用 stdio:'pipe' —— 受限环境（沙箱/受限终端）下子进程开不了
+// 命名管道会直接 EPERM；改成重定向到 .tmp/ 里的临时文件再读回来，哪儿都能跑。
+const TMP = join(ROOT, '.tmp');
+function gitOut(args) {
+  const file = join(TMP, `gitout-${process.pid}-${Math.random().toString(36).slice(2, 8)}`);
+  let fd = -1;
+  try {
+    mkdirSync(TMP, { recursive: true });
+    fd = openSync(file, 'w+');
+    const r = spawnSync('git', args, { cwd: ROOT, stdio: ['ignore', fd, fd] });
+    if (r.error || r.status !== 0) return '';
+    return readFileSync(file, 'utf8').trim();
+  } catch {
+    return '';
+  } finally {
+    if (fd !== -1) { try { closeSync(fd); } catch { /* 已关 */ } }
+    try { rmSync(file, { force: true }); } catch { /* 已删 */ }
   }
-  return capture ? (r.stdout || '').trim() : null;
 }
-const gitCap = (args) => git(args, { capture: true, allowFail: true });
+// 动作类命令：输出直接打到终端，失败就停
+function git(args) {
+  const r = spawnSync('git', args, { cwd: ROOT, stdio: 'inherit' });
+  if (r.error) die(`git 执行失败: ${r.error.message}`);
+  if (r.status !== 0) process.exit(r.status || 1);
+}
+const gitCap = gitOut;
 const has = (cmd) => {
-  const r = spawnSync(cmd, ['--version'], { stdio: 'ignore', shell: process.platform === 'win32' });
-  return r.status === 0;
+  const r = spawnSync(cmd, ['--version'], { cwd: ROOT, stdio: 'ignore', shell: true });
+  return !r.error && r.status === 0;
 };
 
 /* ------------------------------------------------------- 解析 GitHub 仓库 */
@@ -147,7 +159,7 @@ if (!gh) {
 
 say(`  ${DIM}Pages 类型: ${gh.isUserPage ? '用户名页' : '项目页'}${OFF}`);
 ok(`origin → ${remote}`);
-say(`  ${DIM}网址将是: ${CYAN}${gh.siteUrl}/${gh.isUserPage ? '' : ''}${OFF}`);
+say(`  ${DIM}网址将是: ${CYAN}${gh.siteUrl}/${OFF}`);
 
 /* 3. --create：用 gh 建仓 */
 if (FLAGS.has('--create')) {
