@@ -12,7 +12,7 @@
  */
 
 import { createServer } from 'node:http';
-import { readFileSync, existsSync, statSync, watch } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, statSync, watch, mkdirSync, rmSync } from 'node:fs';
 import { join, dirname, resolve, extname, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
@@ -47,6 +47,22 @@ const MIME = {
 let BUILD_STAMP = String(Date.now());
 let building = false;
 let pending = false;
+
+/* 给 deploy.mjs 看的「预览还开着」标记：两个进程不能同时构建同一个输出目录。 */
+const LOCK = join(ROOT, '.tmp', 'dev.lock');
+function writeLock() {
+  try {
+    mkdirSync(join(ROOT, '.tmp'), { recursive: true });
+    writeFileSync(LOCK, JSON.stringify({ pid: process.pid, port: PORT }), 'utf8');
+  } catch { /* 写不了也不影响预览 */ }
+}
+function removeLock() {
+  try {
+    const d = JSON.parse(readFileSync(LOCK, 'utf8'));
+    if (d.pid === process.pid) rmSync(LOCK, { force: true });
+  } catch { /* 没有或已删 */ }
+}
+process.on('exit', removeLock);
 
 function runBuild() {
   building = true;
@@ -125,6 +141,7 @@ console.log('\x1b[33m先构建一次…\x1b[0m');
 runBuild();
 
 server.listen(PORT, () => {
+  writeLock();
   const line = `http://localhost:${PORT}/`;
   console.log('');
   console.log('  \x1b[32m✔ 黑洞手记已在本地运行\x1b[0m');

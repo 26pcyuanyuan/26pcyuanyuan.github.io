@@ -295,6 +295,9 @@ Obsidian 有几套自己的写法，marked 不认识。构建时会自动翻译�
 
 **第 2 步：推送**
 
+> 推送前先把正在跑的 `npm run dev` 停掉（在它的终端按 `Ctrl+C`）。预览会带上草稿、发布不带草稿，
+> 两个进程写的是同一个输出目录，同时跑会把草稿页带进上线版本。`npm run deploy` 发现预览还开着会直接拦下来提醒你。
+
 ```bash
 npm run deploy -- --repo https://github.com/<你的用户名>/blackhole-notes.git
 ```
@@ -331,6 +334,7 @@ npm run deploy
 ```
 
 就更新了。构建、提交、推送全自动，Pages 那边 1–2 分钟后生效。
+发布前先停掉 `npm run dev`（Ctrl+C）——预览和发布写同一个目录，同时跑会互相覆盖。
 
 ### deploy 的其他用法
 

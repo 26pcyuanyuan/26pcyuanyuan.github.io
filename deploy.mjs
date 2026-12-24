@@ -112,6 +112,23 @@ if (!name || !mail) {
 }
 ok(`git 身份: ${name} <${mail}>`);
 
+/* 0.5 本地预览还开着的话先停掉：dev（带草稿）和 deploy（不带草稿）写的是同一个输出目录 */
+const DEV_LOCK = join(ROOT, '.tmp', 'dev.lock');
+if (existsSync(DEV_LOCK) && !FLAGS.has('--allow-dev')) {
+  let info = null;
+  try { info = JSON.parse(readFileSync(DEV_LOCK, 'utf8')); } catch { /* 损坏的锁当没有 */ }
+  let alive = false;
+  if (info && info.pid) { try { process.kill(info.pid, 0); alive = true; } catch { /* 进程已不在 */ } }
+  if (alive) {
+    say(`  ${RED}×${OFF} 本地预览还开着（${CYAN}http://localhost:${info.port}/${OFF}，pid ${info.pid}）。`);
+    say(`    预览和发布会把文件写进同一个目录，一起跑可能把草稿页带进上线版本。`);
+    say(`    请到跑 ${CYAN}npm run dev${OFF} 的那个终端按 ${YELLOW}Ctrl+C${OFF} 停掉它，再重新运行发布。`);
+    say(`    ${DIM}（确定不会冲突的话可以加 --allow-dev 跳过这条检查）${OFF}`);
+    process.exit(1);
+  }
+  try { rmSync(DEV_LOCK, { force: true }); } catch { /* 清掉过期锁 */ }
+}
+
 /* 1. 仓库初始化 */
 if (!existsSync(join(ROOT, '.git'))) {
   step('初始化 git 仓库');
