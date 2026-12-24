@@ -167,7 +167,7 @@ function outsideInlineCode(line, fn) {
 }
 
 function normalizeObsidian(md) {
-  return eachLine(md || '', (line) => {
+  return eachLine(stripObsidianComments(md || ''), (line) => {
     // %%只有自己能看到的注释%% —— 不发布
     line = line.replace(/%%[\s\S]*?%%/g, '');
 
@@ -195,6 +195,56 @@ function normalizeObsidian(md) {
 
     return line;
   });
+}
+
+// %%…%% 注释可以跨行，所以得整篇扫一遍。围栏代码块、行内 `代码` 里的 %% 不算注释。
+function stripObsidianComments(md) {
+  const out = [];
+  let inFence = false;
+  let inComment = false;
+
+  for (const line of String(md).split('\n')) {
+    if (!inComment && /^\s*(```|~~~)/.test(line)) {
+      inFence = !inFence;
+      out.push(line);
+      continue;
+    }
+    if (inFence) { out.push(line); continue; }
+
+    let res = '';
+    let i = 0;
+    while (i < line.length) {
+      if (inComment) {
+        const end = line.indexOf('%%', i);
+        if (end === -1) { i = line.length; break; }   // 注释到行尾还没结束 → 下一行继续
+        inComment = false;
+        i = end + 2;
+        continue;
+      }
+      if (line.startsWith('%%', i)) { inComment = true; i += 2; continue; }
+      if (line[i] === '`') {
+        // 一整段行内代码原样抄过去（可能是不成对的，照抄即可）
+        let n = 0;
+        while (line[i + n] === '`') n++;
+        let j = i + n;
+        let closed = false;
+        while (j < line.length) {
+          if (line[j] === '`') {
+            let k = j;
+            while (line[k] === '`') k++;
+            if (k - j === n) { j = k; closed = true; break; }
+            j = k;
+          } else j++;
+        }
+        res += line.slice(i, closed ? j : i + n);
+        i = closed ? j : i + n;
+        continue;
+      }
+      res += line[i++];
+    }
+    out.push(res);
+  }
+  return out.join('\n');
 }
 
 function renderMarkdown(md) {
@@ -266,6 +316,42 @@ function readingTime(md) {
 }
 
 /* ================================================================ 读取文章 */
+/* ---------------------------------------------------------------- 文章体检 */
+// 构建时顺手检查每篇文章的常见坑，只提示、不阻断。
+// 目的是让在 Obsidian 里随手建的笔记不会「悄悄地」带着问题发布出去。
+const C = process.stdout.isTTY
+  ? { y: '\x1b[33m', c: '\x1b[36m', d: '\x1b[2m', r: '\x1b[0m' }
+  : { y: '', c: '', d: '', r: '' };
+const LINT = [];
+
+function lintFile({ file, slug, url, date, fm, hasFm, hasExcerpt, tags, words, draft }) {
+  const notes = [];
+  if (!fm) {
+    notes.push(`文件名没有 ${C.y}YYYY-MM-DD-${C.r} 前缀 —— 日期只能按今天（${date}）算，以后改文件名网址就变了`);
+  }
+  if (!hasFm) {
+    notes.push(`没有 front-matter —— ${draft ? '' : `没有 ${C.y}draft${C.r} 标记，这篇会被当成已发布文章直接推到线上；`}标题只能拿文件名顶上`);
+  }
+  if (/[^\x00-\x7f]/.test(slug)) {
+    notes.push(`网址含中文，浏览器里会显示成 ${C.d}${encodeURI(url)}${C.r} —— 建议在 front-matter 加一行 ${C.y}slug: english-name${C.r}`);
+  }
+  if (!hasExcerpt) notes.push(`没写 ${C.y}excerpt${C.r} —— 首页卡片摘要是从正文前 92 个字截的`);
+  if (!tags.length) notes.push(`没有 ${C.y}tags${C.r}`);
+  if (words < 40) notes.push(`正文只有 ${words} 字 —— 还没写完就先加 ${C.y}draft: true${C.r} 藏起来`);
+  if (notes.length) LINT.push({ file, url, draft, notes });
+}
+
+function printLint() {
+  if (!LINT.length) return;
+  console.log(`\n文章体检 · ${LINT.length} 个文件有提示`);
+  for (const it of LINT) {
+    const tag = it.draft ? `${C.d}[草稿]${C.r} ` : '';
+    console.log(`  ${C.c}${it.file}${C.r} ${tag}→ ${it.url}`);
+    for (const n of it.notes) console.log(`    ! ${n}`);
+  }
+  console.log('');
+}
+
 function loadPosts() {
   if (!existsSync(POSTS_DIR)) mkdirSync(POSTS_DIR, { recursive: true });
   const files = readdirSync(POSTS_DIR).filter((f) => /\.md$/i.test(f)).sort();
@@ -290,6 +376,16 @@ function loadPosts() {
 
     const { html, toc } = renderMarkdown(body);
     const url = `/posts/${slug}/`;
+    const tags = Array.isArray(data.tags) ? data.tags.map(String) : (data.tags ? [String(data.tags)] : []);
+    const excerpt = data.excerpt ? String(data.excerpt) : makeExcerpt(md);
+    const words = String(md).replace(/\s/g, '').length;
+
+    lintFile({
+      file, slug, url, date, fm,
+      hasFm: Object.keys(data).length > 0,
+      hasExcerpt: !!data.excerpt,
+      tags, words, draft,
+    });
 
     posts.push({
       file,
@@ -297,15 +393,15 @@ function loadPosts() {
       title,
       date,
       updated: data.updated ? String(data.updated).slice(0, 10) : null,
-      excerpt: data.excerpt ? String(data.excerpt) : makeExcerpt(md),
-      tags: Array.isArray(data.tags) ? data.tags.map(String) : (data.tags ? [String(data.tags)] : []),
+      excerpt,
+      tags,
       cover: data.cover ? String(data.cover) : null,
       draft,
       toc,
       html,
       url,
       minutes: readingTime(md),
-      words: String(md).replace(/\s/g, '').length,
+      words,
     });
   }
 
@@ -813,6 +909,7 @@ function build() {
     const drafts = posts.filter((p) => p.draft);
     if (drafts.length) console.log(`（含 ${drafts.length} 篇草稿）`);
   }
+  printLint();
   return posts;
 }
 

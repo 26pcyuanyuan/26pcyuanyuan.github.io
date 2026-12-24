@@ -50,28 +50,28 @@
   <section class="section" id="posts">
     <div class="section-head">
       <h2>最新文章</h2>
-      <a class="more" href="/archive/">全部 3 篇 →</a>
+      <a class="more" href="/archive/">全部 5 篇 →</a>
     </div>
     <div class="posts">
+      <a class="post" href="/posts/obsidian-writing-guide/">
+        <time>2026 · 12 · 24</time>
+        <h3>用 Obsidian 写这个博客</h3>
+        <p>把 src/ 当成 Obsidian 的 vault 打开就能直接写。这篇本身就是一个例子 —— 里面用的全是 Obsidian 的记法，构建时会自动翻译成网页认得的标准 Markdown。</p>
+        <span class="tags"><i class="tag tag--draft">草稿</i><i class="tag">Obsidian</i><i class="tag">工具</i><i class="tag">随笔</i></span>
+        <span class="arrow">→</span>
+      </a>
+      <a class="post" href="/posts/once-i-forgot-again/">
+        <time>2026 · 12 · 24</time>
+        <h3>又一次，我又忘了</h3>
+        <p>下次再忘了怎么写博客，直接翻这一篇。</p>
+        <span class="tags"><i class="tag tag--draft">草稿</i><i class="tag">随笔</i></span>
+        <span class="arrow">→</span>
+      </a>
       <a class="post" href="/posts/4k-video-on-web/">
         <time>2026 · 11 · 02</time>
         <h3>把一段 4K 视频放进网页，我踩过的坑</h3>
         <p>体积、编解码、首帧、移动端流量——四件事决定了你的动态背景是加分还是灾难。</p>
         <span class="tags"><i class="tag">前端</i><i class="tag">视频</i><i class="tag">性能</i></span>
-        <span class="arrow">→</span>
-      </a>
-      <a class="post" href="/posts/msvc-moved-to-d/">
-        <time>2026 · 10 · 27</time>
-        <h3>MSVC 被挪到 D 盘之后</h3>
-        <p>vswhere 找不到实例，vcvars64.bat 全线失效；最后我用一个 12 行的 bat 把环境手工拼了回来。</p>
-        <span class="tags"><i class="tag">C++</i><i class="tag">Windows</i><i class="tag">工具链</i></span>
-        <span class="arrow">→</span>
-      </a>
-      <a class="post" href="/posts/lights-ec-bios/">
-        <time>2026 · 10 · 12</time>
-        <h3>灯光不亮，先别怪软件</h3>
-        <p>当系统里连一个灯光设备节点都枚举不出来时，问题其实在 EC 和 BIOS，而不在 Armoury Crate。</p>
-        <span class="tags"><i class="tag">硬件</i><i class="tag">Windows</i><i class="tag">排查</i></span>
         <span class="arrow">→</span>
       </a>
     </div>
@@ -90,6 +90,8 @@
   <svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 1.2v2.1a8.9 8.9 0 0 1 0 17.4v2.1a11 11 0 0 0 0-21.6z"/></svg>
 </button>
 <script src="/assets/app.js" defer></script>
-
+<script>
+(function(){var v=null;setInterval(function(){fetch('/__build',{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){if(v===null){v=t;}else if(v!==t){location.reload();}}).catch(function(){});},900);})();
+</script>
 </body>
 </html>

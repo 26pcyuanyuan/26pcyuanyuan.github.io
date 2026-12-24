@@ -146,6 +146,29 @@ npm run dev
 
 想换个端口：`npm run dev -- --port 8080`
 
+### 5. 文章体检
+
+每次 `npm run build` / `npm run dev` 最后，会顺手给每篇文章做个体检，把常见坑打在终端里（**只提示、不阻断构建**）：
+
+- 文件名没有 `YYYY-MM-DD-` 前缀 —— 日期只能按今天算，以后改文件名网址就变了
+- 没有 front-matter —— 没有 `draft` 标记会被当成已发布文章直接推上线，标题也只能拿文件名顶上
+- 网址含中文 —— 建议 front-matter 加一行 `slug: english-name`
+- 没写 `excerpt`、没写 `tags`
+- 正文 < 40 字 —— 还没写完就先 `draft: true`
+
+照着提示改就行，不用记规则。示例：
+
+```
+文章体检 · 1 个文件有提示
+  又一次我又忘了.md → /posts/又一次我又忘了/
+    ! 文件名没有 YYYY-MM-DD- 前缀 —— 日期只能按今天（2026-12-24）算，以后改文件名网址就变了
+    ! 没有 front-matter —— 没有 draft 标记，这篇会被当成已发布文章直接推到线上；标题只能拿文件名顶上
+    ! 网址含中文，浏览器里会显示成 /posts/%E5%8F%88.../ —— 建议在 front-matter 加一行 slug: english-name
+    ! 没写 excerpt —— 首页卡片摘要是从正文前 92 个字截的
+    ! 没有 tags
+    ! 正文只有 9 字 —— 还没写完就先加 draft: true 藏起来
+```
+
 ---
 
 ## 用 Obsidian 写（推荐）

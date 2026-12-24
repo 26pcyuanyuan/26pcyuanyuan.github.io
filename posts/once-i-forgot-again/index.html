@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>又一次，我又忘了 · 黑洞手记</title>
+<meta name="description" content="下次再忘了怎么写博客，直接翻这一篇。" />
+<meta name="author" content="26pcyuanyuan" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="又一次，我又忘了 · 黑洞手记" />
+<meta property="og:description" content="下次再忘了怎么写博客，直接翻这一篇。" />
+<meta property="og:url" content="https://26pcyuanyuan.github.io/posts/once-i-forgot-again/" />
+<meta property="og:site_name" content="黑洞手记" />
+
+<link rel="alternate" type="application/rss+xml" title="黑洞手记" href="/rss.xml" />
+<link rel="stylesheet" href="/assets/style.css" />
+<meta property="article:published_time" content="2026-12-24" />
+</head>
+<body>
+<div class="bg bg--read">
+  <img class="bgimg" src="/assets/poster.jpg" alt="" />
+</div>
+<div class="progress" id="progress"></div>
+<header id="hdr">
+  <a class="brand" href="/">黑洞<span>·</span>手记</a>
+  <nav>
+    <a href="/">首页</a>
+    <a href="/archive/" class="active">文章</a>
+    <a href="/about/">关于</a>
+  </nav>
+</header>
+
+<main>
+  <article class="doc-wrap">
+    <div class="doc-head">
+      <div class="crumb"><a href="/">首页</a> / <a href="/archive/">文章</a></div>
+      <div class="draft-note"><b>草稿</b> 只在本地预览可见，<code>npm run deploy</code> 不会发布它。写完后把 front-matter 里的 <code>draft: true</code> 改成 <code>false</code>（或删掉那一行）。</div>
+      <h1>又一次，我又忘了</h1>
+      <div class="doc-meta">
+        <time datetime="2026-12-24">2026年12月24日</time>
+        <span>约 1 分钟</span>
+        <span>401 字</span>
+        <span class="tag">随笔</span>
+      </div>
+    </div>
+    
+    <nav class="toc">
+  <b>本文目录</b>
+  <ol>
+    <li class="lv2"><a href="#从零到发布四步">从零到发布，四步</a></li>
+    <li class="lv2"><a href="#备注">备注</a></li>
+  </ol>
+</nav>
+    <div class="prose">
+<p>我又忘了咋写博客了。</p>
+<p>所以这篇就用来记步骤，下次忘了打开它照着做。</p>
+<h2 id="从零到发布四步">从零到发布，四步<a class="anchor" href="#从零到发布四步" aria-hidden="true">#</a></h2>
+<ol>
+<li>Obsidian 打开 vault：<code>blog_site/src</code></li>
+<li>在 <code>posts/</code> 里新建笔记，文件名 <code>YYYY-MM-DD-english-slug.md</code></li>
+<li>最上面写 front-matter（<code>title</code> / <code>date</code> / <code>excerpt</code> / <code>tags</code>，没写完就 <code>draft: true</code>）</li>
+<li>终端跑 <code>npm run dev</code>，浏览器开 <a href="http://localhost:4321/" target="_blank" rel="noopener noreferrer">http://localhost:4321/</a> ，存盘即刷新</li>
+</ol>
+<p>写完了：把 <code>draft: true</code> 改成 <code>false</code>，然后 <code>npm run deploy</code>。</p>
+<h2 id="备注">备注<a class="anchor" href="#备注" aria-hidden="true">#</a></h2>
+<blockquote>
+<p><strong>构建时会自动体检</strong>
+每次 <code>npm run build</code> / <code>npm run dev</code> 结束都会打印「文章体检」，
+文件名没日期、网址是中文、忘了写 excerpt、正文太短、草稿忘了关……都会被点出来。
+跟着提示改就行，不用记规则。</p>
+</blockquote>
+
+    </div>
+    <nav class="pager">
+    <a class="prev" href="/posts/obsidian-writing-guide/"><span class="dir">← 上一篇</span><span class="t">用 Obsidian 写这个博客</span></a>
+    <a class="next" href="/posts/4k-video-on-web/"><span class="dir">下一篇 →</span><span class="t">把一段 4K 视频放进网页，我踩过的坑</span></a>
+  </nav>
+  </article>
+</main>
+<footer id="contact">
+  <div>© 2026 黑洞手记 · 用 HTML 和一点耐心写成</div>
+  <div><a href="/rss.xml">RSS</a> · <a href="https://github.com/26pcyuanyuan">GitHub</a> · <a href="mailto:3510200463@qq.com">Email</a></div>
+</footer>
+<button class="sound" id="snd" title="开启声音" aria-label="开启声音">
+  <svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 1.2v2.1a8.9 8.9 0 0 1 0 17.4v2.1a11 11 0 0 0 0-21.6z"/></svg>
+</button>
+<script src="/assets/app.js" defer></script>
+<script>
+(function(){var v=null;setInterval(function(){fetch('/__build',{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){if(v===null){v=t;}else if(v!==t){location.reload();}}).catch(function(){});},900);})();
+</script>
+</body>
+</html>

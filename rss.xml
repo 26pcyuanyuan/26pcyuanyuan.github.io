@@ -6,7 +6,124 @@
     <description>一个人的博客，写得慢，想得久。</description>
     <language>zh-CN</language>
     <atom:link href="https://26pcyuanyuan.github.io/rss.xml" rel="self" type="application/rss+xml" />
-    <lastBuildDate>Thu, 24 Dec 2026 08:25:28 GMT</lastBuildDate>
+    <lastBuildDate>Thu, 24 Dec 2026 08:45:13 GMT</lastBuildDate>
+    <item>
+      <title>用 Obsidian 写这个博客</title>
+      <link>https://26pcyuanyuan.github.io/posts/obsidian-writing-guide/</link>
+      <guid isPermaLink="true">https://26pcyuanyuan.github.io/posts/obsidian-writing-guide/</guid>
+      <pubDate>Wed, 23 Dec 2026 16:00:00 GMT</pubDate>
+      <description><![CDATA[把 src/ 当成 Obsidian 的 vault 打开就能直接写。这篇本身就是一个例子 —— 里面用的全是 Obsidian 的记法，构建时会自动翻译成网页认得的标准 Markdown。]]></description>
+      <content:encoded><![CDATA[<h2 id="三步开始写">三步开始写</h2>
+<ol>
+<li>打开 Obsidian → <strong>Open folder as vault</strong> → 选 <code>blog_site/src</code></li>
+<li>在 <code>posts/</code> 里新建笔记，文件名写成 <code>2026-12-24-我的标题.md</code></li>
+<li>另开一个终端跑 <code>npm run dev</code>，浏览器开 <a href="http://localhost:4321/" target="_blank" rel="noopener noreferrer">http://localhost:4321/</a> —— <strong>存盘就自动刷新</strong></li>
+</ol>
+<blockquote>
+<p><strong>配置文件已经放好了</strong>
+<code>src/.obsidian/app.json</code> 里已经把附件文件夹设成 <code>assets</code>、链接格式设成绝对路径、并且关掉了 <code>[[wikilink]]</code>。第一次打开 vault 时 Obsidian 会直接读它，不用再点设置。</p>
+</blockquote>
+<h2 id="这篇里用到的-obsidian-记法">这篇里用到的 Obsidian 记法</h2>
+<p>下面每一种都是 Obsidian 里顺手就会打出来的写法，构建时会被翻译掉：</p>
+<p><mark>这是高亮</mark>，Obsidian 里打两个等号包起来。</p>
+<p><img loading="lazy" decoding="async" src="https://26pcyuanyuan.github.io/assets/obsidian-test.svg" alt="obsidian-test.svg"></p>
+<p>上面那张图是用 <code>![[obsidian-test.svg]]</code> 插进来的 —— 在 Obsidian 里直接粘贴截图也会生成这种写法。文件放在 <code>src/assets/</code>，构建时自动合并到网站的 <code>/assets/</code>，网址就是 <code>/assets/obsidian-test.svg</code>。</p>
+<blockquote>
+<p><strong>提示块</strong>
+Obsidian 的 callout（<code>&gt; [!note]</code>、<code>&gt; [!tip]</code>、<code>&gt; [!warning]</code>）会被转成普通引用块加粗标题。样式上不做花哨的彩色框，跟整站的暗金色调保持一致。</p>
+</blockquote>
+<p><code>[[双向链接]]</code> 会被去掉方括号只留文字 —— 因为网站上没有对应的笔记网址，留个死链比留段文字更糟。如果你确实想链到站内某篇文章，写标准链接：<a href="https://26pcyuanyuan.github.io/archive/">归档页</a>。</p>
+<h2 id="想在文章里展示这些记法本身">想在文章里<em>展示</em>这些记法本身</h2>
+<p>用行内代码或者代码块包起来就不会被翻译 —— 比如 <code>[[这样]]</code>、<code>==这样==</code>、<code>![[这样.png]]</code>、<code>&gt; [!note]</code>，它们在网页上会原样显示成代码。写技术文章的时候这点很重要，不然示例会被吃掉。</p>
+<pre><code>[[代码块里的也不会被动]]
+==包括这些等号==
+</code></pre>
+<h2 id="文章开头那段配置">文章开头那段配置</h2>
+<p>每个 <code>.md</code> 文件最上面用 <code>---</code> 包起来的部分叫 front-matter，Obsidian 会把它显示成「属性」面板，可以直接点开填：</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>必填</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>title</code></td>
+<td>是</td>
+<td>文章标题</td>
+</tr>
+<tr>
+<td><code>date</code></td>
+<td>否</td>
+<td><code>YYYY-MM-DD</code>，不写就用文件名里的日期</td>
+</tr>
+<tr>
+<td><code>excerpt</code></td>
+<td>否</td>
+<td>首页卡片和归档列表上那句话，不写自动从正文截</td>
+</tr>
+<tr>
+<td><code>tags</code></td>
+<td>否</td>
+<td>标签，Obsidian 里可以直接加</td>
+</tr>
+<tr>
+<td><code>cover</code></td>
+<td>否</td>
+<td>配图，写 <code>/assets/xxx.jpg</code></td>
+</tr>
+<tr>
+<td><code>draft</code></td>
+<td>否</td>
+<td><code>true</code> 就是草稿</td>
+</tr>
+</tbody></table>
+<h2 id="草稿是什么意思">草稿是什么意思</h2>
+<p>这篇文章现在 <code>draft: true</code>，所以：</p>
+<ul>
+<li><code>npm run dev</code> 本地预览 <strong>看得见</strong>，标题旁边有个虚线的「草稿」标签，正文顶上还有一条提示</li>
+<li><code>npm run deploy</code> 正式发布 <strong>不会带上它</strong>，构建时直接跳过</li>
+</ul>
+<p>写完了就把 <code>draft</code> 改成 <code>false</code>（或者把那一行删掉），再 <code>npm run deploy</code>。</p>
+<h2 id="剩下的就是写">剩下的就是写</h2>
+<p>正文支持标准 Markdown：<code>##</code> 小标题（会自动进目录）、<strong>加粗</strong>、<em>斜体</em>、<code>行内代码</code>、代码块、引用、列表、表格、图片、链接。</p>
+<pre><code class="language-bash">npm run dev              # 边写边看
+npm run new -- &quot;标题&quot;     # 想让脚本帮你生成 front-matter 骨架
+npm run deploy           # 写完发布
+</code></pre>
+<p>写得慢一点，没关系。</p>
+]]></content:encoded>
+      <category>Obsidian</category>
+      <category>工具</category>
+      <category>随笔</category>
+    </item>
+    <item>
+      <title>又一次，我又忘了</title>
+      <link>https://26pcyuanyuan.github.io/posts/once-i-forgot-again/</link>
+      <guid isPermaLink="true">https://26pcyuanyuan.github.io/posts/once-i-forgot-again/</guid>
+      <pubDate>Wed, 23 Dec 2026 16:00:00 GMT</pubDate>
+      <description><![CDATA[下次再忘了怎么写博客，直接翻这一篇。]]></description>
+      <content:encoded><![CDATA[<p>我又忘了咋写博客了。</p>
+<p>所以这篇就用来记步骤，下次忘了打开它照着做。</p>
+<h2 id="从零到发布四步">从零到发布，四步</h2>
+<ol>
+<li>Obsidian 打开 vault：<code>blog_site/src</code></li>
+<li>在 <code>posts/</code> 里新建笔记，文件名 <code>YYYY-MM-DD-english-slug.md</code></li>
+<li>最上面写 front-matter（<code>title</code> / <code>date</code> / <code>excerpt</code> / <code>tags</code>，没写完就 <code>draft: true</code>）</li>
+<li>终端跑 <code>npm run dev</code>，浏览器开 <a href="http://localhost:4321/" target="_blank" rel="noopener noreferrer">http://localhost:4321/</a> ，存盘即刷新</li>
+</ol>
+<p>写完了：把 <code>draft: true</code> 改成 <code>false</code>，然后 <code>npm run deploy</code>。</p>
+<h2 id="备注">备注</h2>
+<blockquote>
+<p><strong>构建时会自动体检</strong>
+每次 <code>npm run build</code> / <code>npm run dev</code> 结束都会打印「文章体检」，
+文件名没日期、网址是中文、忘了写 excerpt、正文太短、草稿忘了关……都会被点出来。
+跟着提示改就行，不用记规则。</p>
+</blockquote>
+]]></content:encoded>
+      <category>随笔</category>
+    </item>
     <item>
       <title>把一段 4K 视频放进网页，我踩过的坑</title>
       <link>https://26pcyuanyuan.github.io/posts/4k-video-on-web/</link>
