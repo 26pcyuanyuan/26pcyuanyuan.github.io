@@ -1,0 +1,16 @@
+# 仓库内统一用 LF 存，检出时也不改行尾，避免 Windows 上一堆 "LF will be replaced by CRLF" 噪音
+* text=auto eol=lf
+
+# 明确标记二进制，别让 git 去做行尾转换或文本 diff
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.webp binary
+*.ico  binary
+*.woff binary
+*.woff2 binary
+*.ttf  binary
+*.mp4  binary
+*.webm binary
+*.zip  binary

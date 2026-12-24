@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>关于 · 黑洞手记</title>
+<meta name="description" content="关于黑洞手记，以及写这个站的人。" />
+<meta name="author" content="26pcyuanyuan" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="关于 · 黑洞手记" />
+<meta property="og:description" content="关于黑洞手记，以及写这个站的人。" />
+<meta property="og:url" content="https://26pcyuanyuan.github.io/about/" />
+<meta property="og:site_name" content="黑洞手记" />
+
+<link rel="alternate" type="application/rss+xml" title="黑洞手记" href="/rss.xml" />
+<link rel="stylesheet" href="/assets/style.css" />
+
+</head>
+<body>
+<div class="bg bg--read">
+  <img class="bgimg" src="/assets/poster.jpg" alt="" />
+</div>
+
+<header id="hdr">
+  <a class="brand" href="/">黑洞<span>·</span>手记</a>
+  <nav>
+    <a href="/">首页</a>
+    <a href="/archive/">文章</a>
+    <a href="/about/" class="active">关于</a>
+  </nav>
+</header>
+
+<main>
+  <article class="doc-wrap">
+    <div class="doc-head">
+      <div class="crumb"><a href="/">首页</a> / 关于</div>
+      <h1>关于</h1>
+    </div>
+    <div class="prose">
+<p>这里是一个人的博客，写得慢，想得久。</p>
+<h2 id="为什么叫黑洞手记">为什么叫黑洞手记<a class="anchor" href="#为什么叫黑洞手记" aria-hidden="true">#</a></h2>
+<p>黑洞的事件视界是一条单向的线：进去的信息出不来，但视界之外的人依然能从吸积盘的光里读出很多事。</p>
+<p>写博客差不多也是这样。想清楚的东西落下来，写不出来的那部分，至少留下了痕迹。</p>
+<h2 id="这里写什么">这里写什么<a class="anchor" href="#这里写什么" aria-hidden="true">#</a></h2>
+<ul>
+<li><strong>踩过的坑</strong>——尤其是那种&quot;文档里没写、报错信息还骗人&quot;的问题</li>
+<li><strong>工具链</strong>——Windows 上的 C/C++、构建、驱动、硬件排查</li>
+<li><strong>前端与视觉</strong>——怎么用最少的代码做出不廉价的效果</li>
+</ul>
+<p>不写教程搬运，不写没亲手验证过的东西。每一篇都对应一次真实的折腾。</p>
+<h2 id="这个站是怎么做的">这个站是怎么做的<a class="anchor" href="#这个站是怎么做的" aria-hidden="true">#</a></h2>
+<p>没有框架，没有数据库，没有构建工具链的堆叠。</p>
+<pre><code>src/posts/*.md   →  build.mjs (Node + marked)  →  静态 HTML
+</code></pre>
+<ul>
+<li>文章是纯 Markdown，带一小段 front-matter</li>
+<li>一个 <code>build.mjs</code> 负责生成首页、归档页、文章页、RSS、sitemap</li>
+<li>一个 <code>dev.mjs</code> 负责本地预览和自动重建</li>
+<li>背景视频用 <code>&lt;video&gt;</code> + webm/mp4 双源回落，内页只加载静态 poster</li>
+<li>部署就是把生成的 HTML 推到 GitHub Pages</li>
+</ul>
+<p>整个生成器不到 700 行，依赖只有一个 <code>marked</code>。想改样式，改 <code>src/style.css</code>；想改站点信息，改 <code>site.config.json</code>。</p>
+<h2 id="联系">联系<a class="anchor" href="#联系" aria-hidden="true">#</a></h2>
+<ul>
+<li>GitHub：<a href="https://github.com/26pcyuanyuan" target="_blank" rel="noopener noreferrer">@26pcyuanyuan</a></li>
+<li>Email：<a href="mailto:3510200463@qq.com">3510200463@qq.com</a></li>
+<li>RSS：<a href="/rss.xml">/rss.xml</a></li>
+</ul>
+<hr>
+<p>如果你从某篇文章里解决了问题，那就够了。</p>
+
+    </div>
+    <section class="quote" style="padding-left:0;padding-right:0;">
+      <p>“我们都在一个更大的黑洞边缘，<br />只是有的人还在写日志。”</p>
+      <span>关于这个地方</span>
+    </section>
+  </article>
+</main>
+<footer id="contact">
+  <div>© 2026 黑洞手记 · 用 HTML 和一点耐心写成</div>
+  <div><a href="/rss.xml">RSS</a> · <a href="https://github.com/26pcyuanyuan">GitHub</a> · <a href="mailto:3510200463@qq.com">Email</a></div>
+</footer>
+<button class="sound" id="snd" title="开启声音" aria-label="开启声音">
+  <svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 1.2v2.1a8.9 8.9 0 0 1 0 17.4v2.1a11 11 0 0 0 0-21.6z"/></svg>
+</button>
+<script src="/assets/app.js" defer></script>
+<script>
+(function(){var v=null;setInterval(function(){fetch('/__build',{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){if(v===null){v=t;}else if(v!==t){location.reload();}}).catch(function(){});},900);})();
+</script>
+</body>
+</html>

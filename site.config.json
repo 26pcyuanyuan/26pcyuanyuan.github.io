@@ -1,0 +1,49 @@
+{
+  "title": "黑洞手记",
+  "titleSuffix": "黑洞手记",
+  "brand": "黑洞·手记",
+  "description": "一个人的博客，写得慢，想得久。",
+  "author": "26pcyuanyuan",
+  "email": "3510200463@qq.com",
+  "github": "https://github.com/26pcyuanyuan",
+  "lang": "zh-CN",
+  "since": 2026,
+
+  "baseUrl": "/",
+  "siteUrl": "https://26pcyuanyuan.github.io/",
+
+  "nav": [
+    { "text": "首页", "href": "/" },
+    { "text": "文章", "href": "/archive/" },
+    { "text": "关于", "href": "/about/" }
+  ],
+
+  "hero": {
+    "kicker": "Since 2026",
+    "titleLines": ["在黑洞边缘", "写点<em>东西</em>"],
+    "text": "写得慢，想得久。这里放一些关于代码、关于光的碎片。",
+    "primary": { "text": "开始阅读", "href": "/archive/" },
+    "secondary": { "text": "关于我", "href": "/about/" }
+  },
+
+  "home": {
+    "latestHeading": "最新文章",
+    "latestCount": 3
+  },
+
+  "quote": {
+    "text": "“我们都在一个更大的黑洞边缘，<br />只是有的人还在写日志。”",
+    "cite": "关于这个地方"
+  },
+
+  "footerNote": "用 HTML 和一点耐心写成",
+
+  "background": {
+    "poster": "/assets/poster.jpg",
+    "sources": [
+      { "src": "/assets/bg.webm", "type": "video/webm" },
+      { "src": "/assets/bg.mp4", "type": "video/mp4" }
+    ],
+    "onArticlePages": "still"
+  }
+}

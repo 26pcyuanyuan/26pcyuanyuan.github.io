@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>把一段 4K 视频放进网页，我踩过的坑 · 黑洞手记</title>
+<meta name="description" content="体积、编解码、首帧、移动端流量——四件事决定了你的动态背景是加分还是灾难。" />
+<meta name="author" content="26pcyuanyuan" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="把一段 4K 视频放进网页，我踩过的坑 · 黑洞手记" />
+<meta property="og:description" content="体积、编解码、首帧、移动端流量——四件事决定了你的动态背景是加分还是灾难。" />
+<meta property="og:url" content="https://26pcyuanyuan.github.io/posts/4k-video-on-web/" />
+<meta property="og:site_name" content="黑洞手记" />
+<meta property="og:image" content="https://26pcyuanyuan.github.io/assets/p1.jpg" />
+<link rel="alternate" type="application/rss+xml" title="黑洞手记" href="/rss.xml" />
+<link rel="stylesheet" href="/assets/style.css" />
+<meta property="article:published_time" content="2026-11-02" />
+</head>
+<body>
+<div class="bg bg--read">
+  <img class="bgimg" src="/assets/poster.jpg" alt="" />
+</div>
+<div class="progress" id="progress"></div>
+<header id="hdr">
+  <a class="brand" href="/">黑洞<span>·</span>手记</a>
+  <nav>
+    <a href="/">首页</a>
+    <a href="/archive/" class="active">文章</a>
+    <a href="/about/">关于</a>
+  </nav>
+</header>
+
+<main>
+  <article class="doc-wrap">
+    <div class="doc-head">
+      <div class="crumb"><a href="/">首页</a> / <a href="/archive/">文章</a></div>
+      <h1>把一段 4K 视频放进网页，我踩过的坑</h1>
+      <div class="doc-meta">
+        <time datetime="2026-11-02">2026年11月2日</time>
+        <span>约 4 分钟</span>
+        <span>2843 字</span>
+        <span class="tag">前端</span><span class="tag">视频</span><span class="tag">性能</span>
+      </div>
+    </div>
+    <figure class="doc-cover"><img src="/assets/p1.jpg" alt="把一段 4K 视频放进网页，我踩过的坑" /></figure>
+    <nav class="toc">
+  <b>本文目录</b>
+  <ol>
+    <li class="lv2"><a href="#第一件事原片根本不能直接用">第一件事：原片根本不能直接用</a></li>
+    <li class="lv2"><a href="#第二件事一份视频不够要两份">第二件事：一份视频不够，要两份</a></li>
+    <li class="lv2"><a href="#第三件事首帧决定第一印象">第三件事：首帧决定第一印象</a></li>
+    <li class="lv2"><a href="#第四件事移动端不是小屏电脑">第四件事：移动端不是小屏电脑</a></li>
+    <li class="lv2"><a href="#顺带让背景活但不晃眼">顺带：让背景&quot;活&quot;但不晃眼</a></li>
+    <li class="lv2"><a href="#最后的账">最后的账</a></li>
+  </ol>
+</nav>
+    <div class="prose">
+<p>想要一个会动的首页背景，听起来只是 <code>&lt;video autoplay&gt;</code> 一行的事。真做起来，我从一个 380MB 的 4K 原片，磨到了一个 9MB 的 webm。中间踩的坑，记一下。</p>
+<h2 id="第一件事原片根本不能直接用">第一件事：原片根本不能直接用<a class="anchor" href="#第一件事原片根本不能直接用" aria-hidden="true">#</a></h2>
+<p>相机和剪辑软件导出的 4K，通常是 H.264 High Profile、码率 60–100 Mbps、还带一条没人要的音轨。30 秒就是 300MB 上下。</p>
+<p>网页背景视频的目标完全不一样：<strong>无声、循环、无字幕、可以压到很糊</strong>。所以第一步永远是转码，而不是裁剪。</p>
+<pre><code class="language-bash"># 降到 1080p，去掉音轨，H.264 兼容性最好
+ffmpeg -i raw.mp4 \
+  -vf &quot;scale=1920:-2&quot; \
+  -c:v libx264 -crf 26 -preset slow \
+  -an -movflags +faststart \
+  bg.mp4
+
+# 同样内容再出一份 webm，体积通常能再小 40%
+ffmpeg -i raw.mp4 \
+  -vf &quot;scale=1920:-2&quot; \
+  -c:v libvpx-vp9 -crf 34 -b:v 0 \
+  -an \
+  bg.webm
+</code></pre>
+<p>几个参数值得单独说：</p>
+<ul>
+<li><strong><code>scale=1920:-2</code></strong>：<code>-2</code> 表示按比例算高度并保证是偶数。H.264 要求宽高为偶数，写 <code>-1</code> 有时会报错。</li>
+<li><strong><code>-an</code></strong>：删掉音轨。背景视频静音播放，留着音轨只是白占体积。</li>
+<li><strong><code>-movflags +faststart</code></strong>：把 moov atom 挪到文件头。没有这个，浏览器必须下载完整个文件才能开始播——这一条最容易被忽略，也最致命。</li>
+<li><strong><code>-crf</code> 而不是 <code>-b:v</code></strong>：恒定质量比恒定码率更适合内容复杂度不均的素材。H.264 用 23–28，VP9 用 32–36。</li>
+</ul>
+<blockquote>
+<p>如果背景只是氛围，<code>scale=1280:-2</code> 完全够用。反正上面盖着渐变遮罩，没人看得出 720p 和 4K 的区别。</p>
+</blockquote>
+<h2 id="第二件事一份视频不够要两份">第二件事：一份视频不够，要两份<a class="anchor" href="#第二件事一份视频不够要两份" aria-hidden="true">#</a></h2>
+<p>Safari 对 VP9 的支持长期不完整，Chrome 又不喜欢体积大的 H.264。所以标准写法是两个 <code>&lt;source&gt;</code> 都放进去，让浏览器自己挑：</p>
+<pre><code class="language-html">&lt;video id=&quot;bgv&quot; autoplay muted loop playsinline preload=&quot;auto&quot; poster=&quot;assets/poster.jpg&quot;&gt;
+  &lt;source src=&quot;assets/bg.webm&quot; type=&quot;video/webm&quot; /&gt;
+  &lt;source src=&quot;assets/bg.mp4&quot; type=&quot;video/mp4&quot; /&gt;
+&lt;/video&gt;
+</code></pre>
+<p>顺序有讲究：<strong>webm 放前面</strong>。浏览器按顺序探测，支持就用小的那个，不支持自动回落。</p>
+<p>三个属性一个都不能少：</p>
+<table>
+<thead>
+<tr>
+<th>属性</th>
+<th>少了会怎样</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>muted</code></td>
+<td>绝大多数浏览器直接拒绝自动播放</td>
+</tr>
+<tr>
+<td><code>playsinline</code></td>
+<td>iOS Safari 会强制全屏播放，页面就废了</td>
+</tr>
+<tr>
+<td><code>autoplay</code></td>
+<td>不自动播，等于没放</td>
+</tr>
+</tbody></table>
+<p>即使这样，还是可能被拒。补一个静默重试：</p>
+<pre><code class="language-js">var p = video.play();
+if (p &amp;&amp; p.catch) {
+  p.catch(function () {
+    video.muted = true;
+    video.play().catch(function () {});
+  });
+}
+</code></pre>
+<h2 id="第三件事首帧决定第一印象">第三件事：首帧决定第一印象<a class="anchor" href="#第三件事首帧决定第一印象" aria-hidden="true">#</a></h2>
+<p>视频还没下载完的时候，那块区域是黑的。<code>poster</code> 就是用来填这个空的：</p>
+<pre><code class="language-bash">ffmpeg -i bg.mp4 -vframes 1 -ss 00:00:01 -q:v 3 poster.jpg
+</code></pre>
+<p><code>-ss 1</code> 是因为第 0 帧常常是转场残影。挑一帧画面最完整、主体最清楚的，压到 100–200KB。它同时也是 <code>&lt;img&gt;</code> 静态回退方案的素材——文章页我就只用了这张图，不加载视频。</p>
+<h2 id="第四件事移动端不是小屏电脑">第四件事：移动端不是小屏电脑<a class="anchor" href="#第四件事移动端不是小屏电脑" aria-hidden="true">#</a></h2>
+<p>手机流量和电量都金贵。两层防护：</p>
+<p><strong>一，用 CSS 直接不显示。</strong> 配合媒体查询把 <code>video</code> 换成静态图，或者干脆纯色。</p>
+<p><strong>二，尊重系统的&quot;减少动态效果&quot;。</strong></p>
+<pre><code class="language-css">@media (prefers-reduced-motion: reduce){
+  .bg video{ display:none; }
+  *{ animation:none !important; transition:none !important; }
+}
+</code></pre>
+<p>这不是可选项。前庭功能障碍的用户看到大幅视差和循环视频会真的难受，而 WCAG 2.2.2 对自动播放媒体也有明确要求。</p>
+<p><strong>三，网络差就别下载。</strong> <code>navigator.connection</code> 不是全平台都有，但有的时候很好用：</p>
+<pre><code class="language-js">if (window.matchMedia(&#39;(max-width: 640px)&#39;).matches &amp;&amp; navigator.connection &amp;&amp;
+    /2g|3g/.test(navigator.connection.effectiveType || &#39;&#39;)) {
+  video.removeAttribute(&#39;autoplay&#39;);
+  video.pause();
+}
+</code></pre>
+<h2 id="顺带让背景活但不晃眼">顺带：让背景&quot;活&quot;但不晃眼<a class="anchor" href="#顺带让背景活但不晃眼" aria-hidden="true">#</a></h2>
+<p>纯循环视频容易显得死板。加一点鼠标视差，幅度控制在十几个像素以内，配合缓动，就会有一种呼吸感：</p>
+<pre><code class="language-js">var tx = 0, ty = 0, cx = 0, cy = 0, raf = null;
+window.addEventListener(&#39;mousemove&#39;, function (e) {
+  tx = (e.clientX / window.innerWidth - 0.5) * 14;
+  ty = (e.clientY / window.innerHeight - 0.5) * 14;
+  if (!raf) raf = requestAnimationFrame(tick);
+}, { passive: true });
+
+function tick() {
+  cx += (tx - cx) * 0.06;   // 0.06 这个系数就是&quot;跟手但不晕&quot;的关键
+  cy += (ty - cy) * 0.06;
+  video.style.transform = &#39;scale(1.06) translate3d(&#39; + cx + &#39;px,&#39; + cy + &#39;px,0)&#39;;
+  raf = (Math.abs(tx - cx) &gt; 0.1 || Math.abs(ty - cy) &gt; 0.1) ? requestAnimationFrame(tick) : null;
+}
+</code></pre>
+<p>两个细节：</p>
+<ol>
+<li><code>scale(1.06)</code> 留出余量，否则平移会露出黑边。</li>
+<li>收敛到阈值以内就把 <code>raf</code> 置空，别一直空转吃 CPU。</li>
+</ol>
+<h2 id="最后的账">最后的账<a class="anchor" href="#最后的账" aria-hidden="true">#</a></h2>
+<table>
+<thead>
+<tr>
+<th>版本</th>
+<th>体积</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>原片 4K</td>
+<td>380 MB</td>
+<td>不可能上线</td>
+</tr>
+<tr>
+<td>1080p H.264</td>
+<td>15 MB</td>
+<td>回落方案</td>
+</tr>
+<tr>
+<td>1080p VP9</td>
+<td>9 MB</td>
+<td>主力</td>
+</tr>
+<tr>
+<td>1080p 首帧 JPG</td>
+<td>125 KB</td>
+<td>poster + 文章页背景</td>
+</tr>
+</tbody></table>
+<p>首页加载 9MB 依然不算轻。如果内容更重要，把视频只留在首页、内页全部换成 poster 静图，是我目前觉得最划算的折中——这个站就是这么做的。</p>
+<hr>
+<p>再往下就是 CDN 和按需加载的领域了。等哪天流量真的成为问题，再写第二篇。</p>
+
+    </div>
+    <nav class="pager">
+    <span></span>
+    <a class="next" href="/posts/msvc-moved-to-d/"><span class="dir">下一篇 →</span><span class="t">MSVC 被挪到 D 盘之后</span></a>
+  </nav>
+  </article>
+</main>
+<footer id="contact">
+  <div>© 2026 黑洞手记 · 用 HTML 和一点耐心写成</div>
+  <div><a href="/rss.xml">RSS</a> · <a href="https://github.com/26pcyuanyuan">GitHub</a> · <a href="mailto:3510200463@qq.com">Email</a></div>
+</footer>
+<button class="sound" id="snd" title="开启声音" aria-label="开启声音">
+  <svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 1.2v2.1a8.9 8.9 0 0 1 0 17.4v2.1a11 11 0 0 0 0-21.6z"/></svg>
+</button>
+<script src="/assets/app.js" defer></script>
+<script>
+(function(){var v=null;setInterval(function(){fetch('/__build',{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){if(v===null){v=t;}else if(v!==t){location.reload();}}).catch(function(){});},900);})();
+</script>
+</body>
+</html>

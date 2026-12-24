@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>灯光不亮，先别怪软件 · 黑洞手记</title>
+<meta name="description" content="当系统里连一个灯光设备节点都枚举不出来时，问题其实在 EC 和 BIOS，而不在 Armoury Crate。" />
+<meta name="author" content="26pcyuanyuan" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="灯光不亮，先别怪软件 · 黑洞手记" />
+<meta property="og:description" content="当系统里连一个灯光设备节点都枚举不出来时，问题其实在 EC 和 BIOS，而不在 Armoury Crate。" />
+<meta property="og:url" content="https://26pcyuanyuan.github.io/posts/lights-ec-bios/" />
+<meta property="og:site_name" content="黑洞手记" />
+
+<link rel="alternate" type="application/rss+xml" title="黑洞手记" href="/rss.xml" />
+<link rel="stylesheet" href="/assets/style.css" />
+<meta property="article:published_time" content="2026-10-12" />
+</head>
+<body>
+<div class="bg bg--read">
+  <img class="bgimg" src="/assets/poster.jpg" alt="" />
+</div>
+<div class="progress" id="progress"></div>
+<header id="hdr">
+  <a class="brand" href="/">黑洞<span>·</span>手记</a>
+  <nav>
+    <a href="/">首页</a>
+    <a href="/archive/" class="active">文章</a>
+    <a href="/about/">关于</a>
+  </nav>
+</header>
+
+<main>
+  <article class="doc-wrap">
+    <div class="doc-head">
+      <div class="crumb"><a href="/">首页</a> / <a href="/archive/">文章</a></div>
+      <h1>灯光不亮，先别怪软件</h1>
+      <div class="doc-meta">
+        <time datetime="2026-10-12">2026年10月12日</time>
+        <span>约 3 分钟</span>
+        <span>2153 字</span>
+        <span class="tag">硬件</span><span class="tag">Windows</span><span class="tag">排查</span>
+      </div>
+    </div>
+    
+    <nav class="toc">
+  <b>本文目录</b>
+  <ol>
+    <li class="lv2"><a href="#一次能分清层次的测试">一次能分清层次的测试</a></li>
+    <li class="lv2"><a href="#确认设备到底在不在">确认&quot;设备到底在不在&quot;</a></li>
+    <li class="lv2"><a href="#ec-卡死最常见也最容易被忽略">EC 卡死：最常见也最容易被忽略</a></li>
+    <li class="lv3"><a href="#先关掉快速启动">先关掉快速启动</a></li>
+    <li class="lv3"><a href="#再做一次-ec-复位">再做一次 EC 复位</a></li>
+    <li class="lv2"><a href="#bios-里的开关">BIOS 里的开关</a></li>
+    <li class="lv2"><a href="#如果-ec-和-bios-都正常">如果 EC 和 BIOS 都正常</a></li>
+    <li class="lv2"><a href="#排查顺序从上到下">排查顺序，从上到下</a></li>
+  </ol>
+</nav>
+    <div class="prose">
+<p>键盘背光不亮，第一反应是重装 Armoury Crate。我重装了两遍，又清了一遍残留服务，灯还是黑的。</p>
+<p>后来才想明白：<strong>软件是发号施令的，前提是硬件得先报到。</strong> 设备节点都不存在，装多少遍软件都没用。</p>
+<h2 id="一次能分清层次的测试">一次能分清层次的测试<a class="anchor" href="#一次能分清层次的测试" aria-hidden="true">#</a></h2>
+<p>大多数笔记本的键盘背光有两条独立通路：</p>
+<table>
+<thead>
+<tr>
+<th>通路</th>
+<th>经过</th>
+<th>依赖</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Fn 组合键（如 <code>Fn + F7</code>）</td>
+<td>键盘扫描 → EC → 直接驱动</td>
+<td>只要 EC 活着就行</td>
+</tr>
+<tr>
+<td>灯效软件</td>
+<td>应用 → WMI/驱动 → EC</td>
+<td>需要服务、驱动、设备节点全在</td>
+</tr>
+</tbody></table>
+<p>所以按一次 Fn 键就能定位问题：</p>
+<ul>
+<li><strong>Fn 能点亮</strong> → 硬件和 EC 正常，问题在软件/驱动层</li>
+<li><strong>Fn 也点不亮</strong> → 问题在 EC 或 BIOS，重装软件是白费功夫</li>
+</ul>
+<p>我这次是后者。方向一下就清楚了。</p>
+<h2 id="确认设备到底在不在">确认&quot;设备到底在不在&quot;<a class="anchor" href="#确认设备到底在不在" aria-hidden="true">#</a></h2>
+<p>PowerShell 一行：</p>
+<pre><code class="language-powershell">Get-PnpDevice | Where-Object { $_.FriendlyName -match &#39;ASUS|Aura|ATK|HID&#39; } |
+  Format-Table Status, Class, FriendlyName, InstanceId -AutoSize
+</code></pre>
+<p>正常应该能看到 <code>ASUS System Control Interface v3</code>（Class = System）之类的节点。如果一条都没有，或者 Status 是 <code>Error</code>/<code>Unknown</code>，那就不是配置问题了。</p>
+<p>再查有没有报错的设备（含隐藏的）：</p>
+<pre><code class="language-powershell">pnputil /enum-devices /problem
+</code></pre>
+<p>设备管理器里记得打开 <strong>查看 → 显示隐藏的设备</strong>。灰色图标的残留设备往往是上一次驱动没卸干净的证据。</p>
+<p>对应的服务也顺手看一眼：</p>
+<pre><code class="language-powershell">Get-Service | Where-Object { $_.Name -match &#39;asus|armoury|ATK&#39; } |
+  Format-Table Status, StartType, Name -AutoSize
+</code></pre>
+<h2 id="ec-卡死最常见也最容易被忽略">EC 卡死：最常见也最容易被忽略<a class="anchor" href="#ec-卡死最常见也最容易被忽略" aria-hidden="true">#</a></h2>
+<p>EC（Embedded Controller）是主板上那颗管键盘、风扇、电池、指示灯的小单片机。它有自己的固件，<strong>不随 Windows 重启而复位</strong>——尤其是开了快速启动的时候。</p>
+<h3 id="先关掉快速启动">先关掉快速启动<a class="anchor" href="#先关掉快速启动" aria-hidden="true">#</a></h3>
+<p>快速启动本质是&quot;内核休眠&quot;，EC 状态会被一起带到下一次开机。</p>
+<pre><code>控制面板 → 电源选项 → 选择电源按钮的功能 → 更改当前不可用的设置
+→ 取消勾选&quot;启用快速启动&quot;
+</code></pre>
+<p>或者直接：</p>
+<pre><code class="language-powershell">powercfg /h off
+</code></pre>
+<p>（这会同时禁用休眠，<code>hiberfil.sys</code> 也能省出几个 G。想留着休眠就只关快速启动。）</p>
+<h3 id="再做一次-ec-复位">再做一次 EC 复位<a class="anchor" href="#再做一次-ec-复位" aria-hidden="true">#</a></h3>
+<p>不同厂商叫法不一样，动作是一样的——<strong>彻底断电，把 EC 的电荷放干净</strong>：</p>
+<ol>
+<li>关机（不是重启）</li>
+<li>拔掉电源适配器</li>
+<li>能拆电池就拆，不能拆就跳过</li>
+<li><strong>按住电源键 40–60 秒</strong></li>
+<li>装回电池，插电，开机</li>
+</ol>
+<p>笔记本这一套做完，键盘背光恢复的概率相当高。台式机则是拔电源线、按电源键放电，或者主板上找 <code>CLR_CMOS</code> / <code>EC_RST</code> 跳线。</p>
+<h2 id="bios-里的开关">BIOS 里的开关<a class="anchor" href="#bios-里的开关" aria-hidden="true">#</a></h2>
+<p>有些机型 BIOS 里有独立的灯效开关，位置五花八门：</p>
+<ul>
+<li><code>Advanced → ASUS Aura / Lighting Control</code></li>
+<li><code>Advanced → When system is in sleep/hibernate/shutdown</code> （这条只管关机后要不要亮）</li>
+<li>有些游戏本是 <code>Advanced → Keyboard Backlight</code></li>
+</ul>
+<p><strong>BIOS 关了，操作系统层面任何软件都点不亮</strong>，因为 EC 根本不接指令。进 BIOS 确认一下，顺便看看有没有待更新的版本——灯光相关的 EC/BIOS 更新在 changelog 里经常写成 &quot;Improve lighting stability&quot;。</p>
+<blockquote>
+<p>刷 BIOS 有风险，但笔记本厂商的 EZ Flash / WinFlash 流程已经很成熟。电量插着、别断电，就行。</p>
+</blockquote>
+<h2 id="如果-ec-和-bios-都正常">如果 EC 和 BIOS 都正常<a class="anchor" href="#如果-ec-和-bios-都正常" aria-hidden="true">#</a></h2>
+<p>这时候才轮到软件层：</p>
+<pre><code class="language-powershell"># 完全卸载（用官方卸载工具，别只用&quot;添加或删除程序&quot;）
+# Armoury Crate Uninstall Tool 会清掉 WMI provider 和残留驱动
+
+# 然后确认服务能起来
+Start-Service &#39;asComSvc&#39; -ErrorAction SilentlyContinue
+Get-Service | ? Name -match &#39;asus|armoury&#39; | ft Status,Name
+</code></pre>
+<p>以及一个反直觉的点：<strong>先别装灯效软件</strong>。装好芯片组驱动和 ATK/热键驱动，重启，看 Fn 能不能控灯。能控说明底层通了，这时候再装灯效软件，它才只是&quot;加个 GUI&quot;。顺序反过来就容易把底层问题误判成软件问题。</p>
+<h2 id="排查顺序从上到下">排查顺序，从上到下<a class="anchor" href="#排查顺序从上到下" aria-hidden="true">#</a></h2>
+<pre><code>① Fn 组合键测试         → 分清软件层 / 硬件层
+② Get-PnpDevice         → 设备节点在不在
+③ 关快速启动 + EC 复位   → 解决绝大多数&quot;莫名其妙&quot;
+④ 进 BIOS 看开关        → 解决&quot;怎么都点不亮&quot;
+⑤ 芯片组 / ATK 驱动      → 让设备正常报到
+⑥ 最后才是灯效软件       → 它只是发号施令的人
+</code></pre>
+<p>我一开始直接从第 ⑥ 步动手，所以折腾了两个小时。</p>
+<hr>
+<p>一句话总结：<strong>灯不亮的时候，先问&quot;谁在管这盏灯&quot;，而不是&quot;哪个软件该负责点亮它&quot;。</strong></p>
+
+    </div>
+    <nav class="pager">
+    <a class="prev" href="/posts/msvc-moved-to-d/"><span class="dir">← 上一篇</span><span class="t">MSVC 被挪到 D 盘之后</span></a>
+    <span></span>
+  </nav>
+  </article>
+</main>
+<footer id="contact">
+  <div>© 2026 黑洞手记 · 用 HTML 和一点耐心写成</div>
+  <div><a href="/rss.xml">RSS</a> · <a href="https://github.com/26pcyuanyuan">GitHub</a> · <a href="mailto:3510200463@qq.com">Email</a></div>
+</footer>
+<button class="sound" id="snd" title="开启声音" aria-label="开启声音">
+  <svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 1.2v2.1a8.9 8.9 0 0 1 0 17.4v2.1a11 11 0 0 0 0-21.6z"/></svg>
+</button>
+<script src="/assets/app.js" defer></script>
+<script>
+(function(){var v=null;setInterval(function(){fetch('/__build',{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){if(v===null){v=t;}else if(v!==t){location.reload();}}).catch(function(){});},900);})();
+</script>
+</body>
+</html>

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>黑洞手记 · 我的博客</title>
+<meta name="description" content="一个人的博客，写得慢，想得久。" />
+<meta name="author" content="26pcyuanyuan" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="黑洞手记 · 我的博客" />
+<meta property="og:description" content="一个人的博客，写得慢，想得久。" />
+<meta property="og:url" content="https://26pcyuanyuan.github.io/" />
+<meta property="og:site_name" content="黑洞手记" />
+
+<link rel="alternate" type="application/rss+xml" title="黑洞手记" href="/rss.xml" />
+<link rel="stylesheet" href="/assets/style.css" />
+
+</head>
+<body>
+<div class="bg">
+  <video id="bgv" autoplay muted loop playsinline preload="auto" poster="/assets/poster.jpg">
+    <source src="/assets/bg.webm" type="video/webm" />
+    <source src="/assets/bg.mp4" type="video/mp4" />
+  </video>
+</div>
+
+<header id="hdr">
+  <a class="brand" href="/">黑洞<span>·</span>手记</a>
+  <nav>
+    <a href="/" class="active">首页</a>
+    <a href="/archive/">文章</a>
+    <a href="/about/">关于</a>
+  </nav>
+</header>
+
+<section class="hero" id="top">
+  <div class="hero-inner">
+    <div class="kicker">Since 2026</div>
+    <h1>在黑洞边缘<br />写点<em>东西</em></h1>
+    <p>写得慢，想得久。这里放一些关于代码、关于光的碎片。</p>
+    <div class="cta">
+      <a class="btn btn-solid" href="/archive/">开始阅读</a>
+      <a class="btn btn-ghost" href="/about/">关于我</a>
+    </div>
+  </div>
+  <div class="scroll-hint"><span>Scroll</span><i></i></div>
+</section>
+
+<main>
+  <section class="section" id="posts">
+    <div class="section-head">
+      <h2>最新文章</h2>
+      <a class="more" href="/archive/">全部 3 篇 →</a>
+    </div>
+    <div class="posts">
+      <a class="post" href="/posts/4k-video-on-web/">
+        <time>2026 · 11 · 02</time>
+        <h3>把一段 4K 视频放进网页，我踩过的坑</h3>
+        <p>体积、编解码、首帧、移动端流量——四件事决定了你的动态背景是加分还是灾难。</p>
+        <span class="tags"><i class="tag">前端</i><i class="tag">视频</i><i class="tag">性能</i></span>
+        <span class="arrow">→</span>
+      </a>
+      <a class="post" href="/posts/msvc-moved-to-d/">
+        <time>2026 · 10 · 27</time>
+        <h3>MSVC 被挪到 D 盘之后</h3>
+        <p>vswhere 找不到实例，vcvars64.bat 全线失效；最后我用一个 12 行的 bat 把环境手工拼了回来。</p>
+        <span class="tags"><i class="tag">C++</i><i class="tag">Windows</i><i class="tag">工具链</i></span>
+        <span class="arrow">→</span>
+      </a>
+      <a class="post" href="/posts/lights-ec-bios/">
+        <time>2026 · 10 · 12</time>
+        <h3>灯光不亮，先别怪软件</h3>
+        <p>当系统里连一个灯光设备节点都枚举不出来时，问题其实在 EC 和 BIOS，而不在 Armoury Crate。</p>
+        <span class="tags"><i class="tag">硬件</i><i class="tag">Windows</i><i class="tag">排查</i></span>
+        <span class="arrow">→</span>
+      </a>
+    </div>
+  </section>
+
+  <section class="quote" id="about">
+    <p>“我们都在一个更大的黑洞边缘，<br />只是有的人还在写日志。”</p>
+    <span>关于这个地方</span>
+  </section>
+</main>
+<footer id="contact">
+  <div>© 2026 黑洞手记 · 用 HTML 和一点耐心写成</div>
+  <div><a href="/rss.xml">RSS</a> · <a href="https://github.com/26pcyuanyuan">GitHub</a> · <a href="mailto:3510200463@qq.com">Email</a></div>
+</footer>
+<button class="sound" id="snd" title="开启声音" aria-label="开启声音">
+  <svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 1.2v2.1a8.9 8.9 0 0 1 0 17.4v2.1a11 11 0 0 0 0-21.6z"/></svg>
+</button>
+<script src="/assets/app.js" defer></script>
+<script>
+(function(){var v=null;setInterval(function(){fetch('/__build',{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){if(v===null){v=t;}else if(v!==t){location.reload();}}).catch(function(){});},900);})();
+</script>
+</body>
+</html>

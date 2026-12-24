@@ -1,0 +1,359 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+  <channel>
+    <title>黑洞手记</title>
+    <link>https://26pcyuanyuan.github.io/</link>
+    <description>一个人的博客，写得慢，想得久。</description>
+    <language>zh-CN</language>
+    <atom:link href="https://26pcyuanyuan.github.io/rss.xml" rel="self" type="application/rss+xml" />
+    <lastBuildDate>Thu, 24 Dec 2026 06:57:07 GMT</lastBuildDate>
+    <item>
+      <title>把一段 4K 视频放进网页，我踩过的坑</title>
+      <link>https://26pcyuanyuan.github.io/posts/4k-video-on-web/</link>
+      <guid isPermaLink="true">https://26pcyuanyuan.github.io/posts/4k-video-on-web/</guid>
+      <pubDate>Sun, 01 Nov 2026 16:00:00 GMT</pubDate>
+      <description><![CDATA[体积、编解码、首帧、移动端流量——四件事决定了你的动态背景是加分还是灾难。]]></description>
+      <content:encoded><![CDATA[<p>想要一个会动的首页背景，听起来只是 <code>&lt;video autoplay&gt;</code> 一行的事。真做起来，我从一个 380MB 的 4K 原片，磨到了一个 9MB 的 webm。中间踩的坑，记一下。</p>
+<h2 id="第一件事原片根本不能直接用">第一件事：原片根本不能直接用</h2>
+<p>相机和剪辑软件导出的 4K，通常是 H.264 High Profile、码率 60–100 Mbps、还带一条没人要的音轨。30 秒就是 300MB 上下。</p>
+<p>网页背景视频的目标完全不一样：<strong>无声、循环、无字幕、可以压到很糊</strong>。所以第一步永远是转码，而不是裁剪。</p>
+<pre><code class="language-bash"># 降到 1080p，去掉音轨，H.264 兼容性最好
+ffmpeg -i raw.mp4 \
+  -vf &quot;scale=1920:-2&quot; \
+  -c:v libx264 -crf 26 -preset slow \
+  -an -movflags +faststart \
+  bg.mp4
+
+# 同样内容再出一份 webm，体积通常能再小 40%
+ffmpeg -i raw.mp4 \
+  -vf &quot;scale=1920:-2&quot; \
+  -c:v libvpx-vp9 -crf 34 -b:v 0 \
+  -an \
+  bg.webm
+</code></pre>
+<p>几个参数值得单独说：</p>
+<ul>
+<li><strong><code>scale=1920:-2</code></strong>：<code>-2</code> 表示按比例算高度并保证是偶数。H.264 要求宽高为偶数，写 <code>-1</code> 有时会报错。</li>
+<li><strong><code>-an</code></strong>：删掉音轨。背景视频静音播放，留着音轨只是白占体积。</li>
+<li><strong><code>-movflags +faststart</code></strong>：把 moov atom 挪到文件头。没有这个，浏览器必须下载完整个文件才能开始播——这一条最容易被忽略，也最致命。</li>
+<li><strong><code>-crf</code> 而不是 <code>-b:v</code></strong>：恒定质量比恒定码率更适合内容复杂度不均的素材。H.264 用 23–28，VP9 用 32–36。</li>
+</ul>
+<blockquote>
+<p>如果背景只是氛围，<code>scale=1280:-2</code> 完全够用。反正上面盖着渐变遮罩，没人看得出 720p 和 4K 的区别。</p>
+</blockquote>
+<h2 id="第二件事一份视频不够要两份">第二件事：一份视频不够，要两份</h2>
+<p>Safari 对 VP9 的支持长期不完整，Chrome 又不喜欢体积大的 H.264。所以标准写法是两个 <code>&lt;source&gt;</code> 都放进去，让浏览器自己挑：</p>
+<pre><code class="language-html">&lt;video id=&quot;bgv&quot; autoplay muted loop playsinline preload=&quot;auto&quot; poster=&quot;assets/poster.jpg&quot;&gt;
+  &lt;source src=&quot;assets/bg.webm&quot; type=&quot;video/webm&quot; /&gt;
+  &lt;source src=&quot;assets/bg.mp4&quot; type=&quot;video/mp4&quot; /&gt;
+&lt;/video&gt;
+</code></pre>
+<p>顺序有讲究：<strong>webm 放前面</strong>。浏览器按顺序探测，支持就用小的那个，不支持自动回落。</p>
+<p>三个属性一个都不能少：</p>
+<table>
+<thead>
+<tr>
+<th>属性</th>
+<th>少了会怎样</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>muted</code></td>
+<td>绝大多数浏览器直接拒绝自动播放</td>
+</tr>
+<tr>
+<td><code>playsinline</code></td>
+<td>iOS Safari 会强制全屏播放，页面就废了</td>
+</tr>
+<tr>
+<td><code>autoplay</code></td>
+<td>不自动播，等于没放</td>
+</tr>
+</tbody></table>
+<p>即使这样，还是可能被拒。补一个静默重试：</p>
+<pre><code class="language-js">var p = video.play();
+if (p &amp;&amp; p.catch) {
+  p.catch(function () {
+    video.muted = true;
+    video.play().catch(function () {});
+  });
+}
+</code></pre>
+<h2 id="第三件事首帧决定第一印象">第三件事：首帧决定第一印象</h2>
+<p>视频还没下载完的时候，那块区域是黑的。<code>poster</code> 就是用来填这个空的：</p>
+<pre><code class="language-bash">ffmpeg -i bg.mp4 -vframes 1 -ss 00:00:01 -q:v 3 poster.jpg
+</code></pre>
+<p><code>-ss 1</code> 是因为第 0 帧常常是转场残影。挑一帧画面最完整、主体最清楚的，压到 100–200KB。它同时也是 <code>&lt;img&gt;</code> 静态回退方案的素材——文章页我就只用了这张图，不加载视频。</p>
+<h2 id="第四件事移动端不是小屏电脑">第四件事：移动端不是小屏电脑</h2>
+<p>手机流量和电量都金贵。两层防护：</p>
+<p><strong>一，用 CSS 直接不显示。</strong> 配合媒体查询把 <code>video</code> 换成静态图，或者干脆纯色。</p>
+<p><strong>二，尊重系统的&quot;减少动态效果&quot;。</strong></p>
+<pre><code class="language-css">@media (prefers-reduced-motion: reduce){
+  .bg video{ display:none; }
+  *{ animation:none !important; transition:none !important; }
+}
+</code></pre>
+<p>这不是可选项。前庭功能障碍的用户看到大幅视差和循环视频会真的难受，而 WCAG 2.2.2 对自动播放媒体也有明确要求。</p>
+<p><strong>三，网络差就别下载。</strong> <code>navigator.connection</code> 不是全平台都有，但有的时候很好用：</p>
+<pre><code class="language-js">if (window.matchMedia(&#39;(max-width: 640px)&#39;).matches &amp;&amp; navigator.connection &amp;&amp;
+    /2g|3g/.test(navigator.connection.effectiveType || &#39;&#39;)) {
+  video.removeAttribute(&#39;autoplay&#39;);
+  video.pause();
+}
+</code></pre>
+<h2 id="顺带让背景活但不晃眼">顺带：让背景&quot;活&quot;但不晃眼</h2>
+<p>纯循环视频容易显得死板。加一点鼠标视差，幅度控制在十几个像素以内，配合缓动，就会有一种呼吸感：</p>
+<pre><code class="language-js">var tx = 0, ty = 0, cx = 0, cy = 0, raf = null;
+window.addEventListener(&#39;mousemove&#39;, function (e) {
+  tx = (e.clientX / window.innerWidth - 0.5) * 14;
+  ty = (e.clientY / window.innerHeight - 0.5) * 14;
+  if (!raf) raf = requestAnimationFrame(tick);
+}, { passive: true });
+
+function tick() {
+  cx += (tx - cx) * 0.06;   // 0.06 这个系数就是&quot;跟手但不晕&quot;的关键
+  cy += (ty - cy) * 0.06;
+  video.style.transform = &#39;scale(1.06) translate3d(&#39; + cx + &#39;px,&#39; + cy + &#39;px,0)&#39;;
+  raf = (Math.abs(tx - cx) &gt; 0.1 || Math.abs(ty - cy) &gt; 0.1) ? requestAnimationFrame(tick) : null;
+}
+</code></pre>
+<p>两个细节：</p>
+<ol>
+<li><code>scale(1.06)</code> 留出余量，否则平移会露出黑边。</li>
+<li>收敛到阈值以内就把 <code>raf</code> 置空，别一直空转吃 CPU。</li>
+</ol>
+<h2 id="最后的账">最后的账</h2>
+<table>
+<thead>
+<tr>
+<th>版本</th>
+<th>体积</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>原片 4K</td>
+<td>380 MB</td>
+<td>不可能上线</td>
+</tr>
+<tr>
+<td>1080p H.264</td>
+<td>15 MB</td>
+<td>回落方案</td>
+</tr>
+<tr>
+<td>1080p VP9</td>
+<td>9 MB</td>
+<td>主力</td>
+</tr>
+<tr>
+<td>1080p 首帧 JPG</td>
+<td>125 KB</td>
+<td>poster + 文章页背景</td>
+</tr>
+</tbody></table>
+<p>首页加载 9MB 依然不算轻。如果内容更重要，把视频只留在首页、内页全部换成 poster 静图，是我目前觉得最划算的折中——这个站就是这么做的。</p>
+<hr>
+<p>再往下就是 CDN 和按需加载的领域了。等哪天流量真的成为问题，再写第二篇。</p>
+]]></content:encoded>
+      <category>前端</category>
+      <category>视频</category>
+      <category>性能</category>
+    </item>
+    <item>
+      <title>MSVC 被挪到 D 盘之后</title>
+      <link>https://26pcyuanyuan.github.io/posts/msvc-moved-to-d/</link>
+      <guid isPermaLink="true">https://26pcyuanyuan.github.io/posts/msvc-moved-to-d/</guid>
+      <pubDate>Mon, 26 Oct 2026 16:00:00 GMT</pubDate>
+      <description><![CDATA[vswhere 找不到实例，vcvars64.bat 全线失效；最后我用一个 12 行的 bat 把环境手工拼了回来。]]></description>
+      <content:encoded><![CDATA[<p>C 盘红了，就把 Visual Studio 整个目录剪切到了 D 盘。然后 <code>cl</code> 不认识了，CMake 找不到编译器，<code>vswhere</code> 返回空。</p>
+<p>剪切完那一刻，事情就开始了。</p>
+<h2 id="为什么不能直接剪切">为什么不能直接剪切</h2>
+<p>Visual Studio 不是一个绿色软件。安装器在三个地方留了记录：</p>
+<ol>
+<li><strong>注册表</strong> <code>HKLM\SOFTWARE\WOW6432Node\Microsoft\VisualStudio\Setup</code> —— 记录安装根路径</li>
+<li><strong><code>%ProgramData%\Microsoft\VisualStudio\Packages</code></strong> —— 安装器的包缓存</li>
+<li><strong>各组件自己的绝对路径</strong> —— MSBuild、Windows SDK、VC Tools 的 props 文件里写死了路径</li>
+</ol>
+<p><code>vswhere.exe</code>（在 <code>%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\</code>）读的就是注册表。目录一挪，它扫出来的 <code>installationPath</code> 还指向已经不存在的 C 盘位置，于是所有依赖它的工具集体失明。</p>
+<h2 id="正确的挪法">正确的挪法</h2>
+<p>VS 2022 的安装器<strong>自带移动功能</strong>，别自己动手：</p>
+<pre><code>Visual Studio Installer → 对应版本 → 更多(⋯) → 移动
+</code></pre>
+<p>它会重新写注册表、搬包缓存、修所有 props 文件。如果你的版本没有这个菜单项，那就只能卸载重装到 D 盘——比事后修补省事得多。</p>
+<p>已经剪切了的话，先试试：</p>
+<pre><code>Visual Studio Installer → 修改 → 修复
+</code></pre>
+<p>修复会按注册表里的路径重建，如果路径已经错了，它会提示找不到实例。这时候就得先把注册表里的路径改对，或者干脆走手工路线。</p>
+<h2 id="手工路线把环境自己拼回来">手工路线：把环境自己拼回来</h2>
+<p><code>vcvars64.bat</code> 干的活其实很简单——设四个环境变量。搞清 MSVC 的目录布局，就能自己写：</p>
+<pre><code>D:\VS\
+├─ VC\Tools\MSVC\14.42.34433\      ← 版本号会变，取最新那个
+│  ├─ bin\Hostx64\x64\cl.exe
+│  ├─ include\
+│  └─ lib\x64\
+└─ ...
+
+C:\Program Files (x86)\Windows Kits\10\
+├─ Include\10.0.26100.0\{ucrt,um,shared,winrt}
+└─ Lib\10.0.26100.0\{ucrt,um}\x64
+</code></pre>
+<p>于是有了这个 12 行的 bat：</p>
+<pre><code class="language-bat">@echo off
+set &quot;VS=D:\VS&quot;
+set &quot;MSVC_VER=14.42.34433&quot;
+set &quot;SDK=C:\Program Files (x86)\Windows Kits\10&quot;
+set &quot;SDK_VER=10.0.26100.0&quot;
+
+set &quot;PATH=%VS%\VC\Tools\MSVC\%MSVC_VER%\bin\Hostx64\x64;%SDK%\bin\%SDK_VER%\x64;%PATH%&quot;
+set &quot;INCLUDE=%VS%\VC\Tools\MSVC\%MSVC_VER%\include;%SDK%\Include\%SDK_VER%\ucrt;%SDK%\Include\%SDK_VER%\um;%SDK%\Include\%SDK_VER%\shared;%SDK%\Include\%SDK_VER%\winrt&quot;
+set &quot;LIB=%VS%\VC\Tools\MSVC\%MSVC_VER%\lib\x64;%SDK%\Lib\%SDK_VER%\ucrt\x64;%SDK%\Lib\%SDK_VER%\um\x64&quot;
+
+cl 2&gt;&amp;1 | findstr /C:&quot;Version&quot; &amp;&amp; echo [ok] MSVC x64 环境就绪
+</code></pre>
+<p>版本号不要手抄，用这两行现取：</p>
+<pre><code class="language-bat">for /f &quot;delims=&quot; %%v in (&#39;dir /b /ad /o-n &quot;%VS%\VC\Tools\MSVC&quot;&#39;) do set &quot;MSVC_VER=%%v&quot;
+for /f &quot;delims=&quot; %%v in (&#39;dir /b /ad /o-n &quot;%SDK%\Include\10.*&quot;&#39;) do set &quot;SDK_VER=%%v&quot;
+</code></pre>
+<p><code>/o-n</code> 是按名字倒序，第一个就是最新版。</p>
+<h2 id="让-cmake-也认">让 CMake 也认</h2>
+<p>CMake 不走环境变量，它走 <code>vswhere</code>。两条路：</p>
+<p><strong>一，直接指定生成器和工具集路径</strong></p>
+<pre><code class="language-bash">cmake -B build -G Ninja \
+  -DCMAKE_C_COMPILER=D:/VS/VC/Tools/MSVC/14.42.34433/bin/Hostx64/x64/cl.exe \
+  -DCMAKE_CXX_COMPILER=D:/VS/VC/Tools/MSVC/14.42.34433/bin/Hostx64/x64/cl.exe
+</code></pre>
+<p>用 Ninja 而不是 <code>Visual Studio 17 2022</code>，因为后者仍然要查注册表。</p>
+<p><strong>二，在已经跑过 vcvars 的终端里配置</strong></p>
+<pre><code class="language-bash">call setenv.bat
+cmake -B build -G Ninja
+</code></pre>
+<p>CMake 会从 <code>CC</code>/<code>CXX</code> 或者当前环境里把 <code>cl.exe</code> 摸出来。这条路更省事。</p>
+<h2 id="一个坑msbuild-的-props">一个坑：MSBuild 的 props</h2>
+<p>即使 <code>cl</code> 能跑了，用 <code>.vcxproj</code> 构建还是会炸，报：</p>
+<pre><code>error MSB4019: 未找到导入的项目&quot;...\Microsoft.Cpp.Default.props&quot;
+</code></pre>
+<p>因为 <code>Microsoft.Cpp.Default.props</code> 的路径是从注册表 <code>VCTargetsPath</code> 读的。补上：</p>
+<pre><code class="language-bat">set &quot;VCTargetsPath=%VS%\MSBuild\Microsoft\VC\v170\&quot;
+</code></pre>
+<p>到这一步，命令行编译、Ninja、MSBuild 三条路都通了。</p>
+<h2 id="教训">教训</h2>
+<blockquote>
+<p>装在大目录里的开发工具，几乎都不是自包含的。剪切等于卸载。</p>
+</blockquote>
+<p>省下来的 C 盘空间，不值得花两个小时去拼环境变量。下次要么一开始就装 D 盘，要么用安装器的移动功能。</p>
+<p>真要临时救急，那个 12 行的 bat 值得留在工具箱里——它同时也是一份&quot;MSVC 环境到底由什么构成&quot;的说明书。</p>
+]]></content:encoded>
+      <category>C++</category>
+      <category>Windows</category>
+      <category>工具链</category>
+    </item>
+    <item>
+      <title>灯光不亮，先别怪软件</title>
+      <link>https://26pcyuanyuan.github.io/posts/lights-ec-bios/</link>
+      <guid isPermaLink="true">https://26pcyuanyuan.github.io/posts/lights-ec-bios/</guid>
+      <pubDate>Sun, 11 Oct 2026 16:00:00 GMT</pubDate>
+      <description><![CDATA[当系统里连一个灯光设备节点都枚举不出来时，问题其实在 EC 和 BIOS，而不在 Armoury Crate。]]></description>
+      <content:encoded><![CDATA[<p>键盘背光不亮，第一反应是重装 Armoury Crate。我重装了两遍，又清了一遍残留服务，灯还是黑的。</p>
+<p>后来才想明白：<strong>软件是发号施令的，前提是硬件得先报到。</strong> 设备节点都不存在，装多少遍软件都没用。</p>
+<h2 id="一次能分清层次的测试">一次能分清层次的测试</h2>
+<p>大多数笔记本的键盘背光有两条独立通路：</p>
+<table>
+<thead>
+<tr>
+<th>通路</th>
+<th>经过</th>
+<th>依赖</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Fn 组合键（如 <code>Fn + F7</code>）</td>
+<td>键盘扫描 → EC → 直接驱动</td>
+<td>只要 EC 活着就行</td>
+</tr>
+<tr>
+<td>灯效软件</td>
+<td>应用 → WMI/驱动 → EC</td>
+<td>需要服务、驱动、设备节点全在</td>
+</tr>
+</tbody></table>
+<p>所以按一次 Fn 键就能定位问题：</p>
+<ul>
+<li><strong>Fn 能点亮</strong> → 硬件和 EC 正常，问题在软件/驱动层</li>
+<li><strong>Fn 也点不亮</strong> → 问题在 EC 或 BIOS，重装软件是白费功夫</li>
+</ul>
+<p>我这次是后者。方向一下就清楚了。</p>
+<h2 id="确认设备到底在不在">确认&quot;设备到底在不在&quot;</h2>
+<p>PowerShell 一行：</p>
+<pre><code class="language-powershell">Get-PnpDevice | Where-Object { $_.FriendlyName -match &#39;ASUS|Aura|ATK|HID&#39; } |
+  Format-Table Status, Class, FriendlyName, InstanceId -AutoSize
+</code></pre>
+<p>正常应该能看到 <code>ASUS System Control Interface v3</code>（Class = System）之类的节点。如果一条都没有，或者 Status 是 <code>Error</code>/<code>Unknown</code>，那就不是配置问题了。</p>
+<p>再查有没有报错的设备（含隐藏的）：</p>
+<pre><code class="language-powershell">pnputil /enum-devices /problem
+</code></pre>
+<p>设备管理器里记得打开 <strong>查看 → 显示隐藏的设备</strong>。灰色图标的残留设备往往是上一次驱动没卸干净的证据。</p>
+<p>对应的服务也顺手看一眼：</p>
+<pre><code class="language-powershell">Get-Service | Where-Object { $_.Name -match &#39;asus|armoury|ATK&#39; } |
+  Format-Table Status, StartType, Name -AutoSize
+</code></pre>
+<h2 id="ec-卡死最常见也最容易被忽略">EC 卡死：最常见也最容易被忽略</h2>
+<p>EC（Embedded Controller）是主板上那颗管键盘、风扇、电池、指示灯的小单片机。它有自己的固件，<strong>不随 Windows 重启而复位</strong>——尤其是开了快速启动的时候。</p>
+<h3 id="先关掉快速启动">先关掉快速启动</h3>
+<p>快速启动本质是&quot;内核休眠&quot;，EC 状态会被一起带到下一次开机。</p>
+<pre><code>控制面板 → 电源选项 → 选择电源按钮的功能 → 更改当前不可用的设置
+→ 取消勾选&quot;启用快速启动&quot;
+</code></pre>
+<p>或者直接：</p>
+<pre><code class="language-powershell">powercfg /h off
+</code></pre>
+<p>（这会同时禁用休眠，<code>hiberfil.sys</code> 也能省出几个 G。想留着休眠就只关快速启动。）</p>
+<h3 id="再做一次-ec-复位">再做一次 EC 复位</h3>
+<p>不同厂商叫法不一样，动作是一样的——<strong>彻底断电，把 EC 的电荷放干净</strong>：</p>
+<ol>
+<li>关机（不是重启）</li>
+<li>拔掉电源适配器</li>
+<li>能拆电池就拆，不能拆就跳过</li>
+<li><strong>按住电源键 40–60 秒</strong></li>
+<li>装回电池，插电，开机</li>
+</ol>
+<p>笔记本这一套做完，键盘背光恢复的概率相当高。台式机则是拔电源线、按电源键放电，或者主板上找 <code>CLR_CMOS</code> / <code>EC_RST</code> 跳线。</p>
+<h2 id="bios-里的开关">BIOS 里的开关</h2>
+<p>有些机型 BIOS 里有独立的灯效开关，位置五花八门：</p>
+<ul>
+<li><code>Advanced → ASUS Aura / Lighting Control</code></li>
+<li><code>Advanced → When system is in sleep/hibernate/shutdown</code> （这条只管关机后要不要亮）</li>
+<li>有些游戏本是 <code>Advanced → Keyboard Backlight</code></li>
+</ul>
+<p><strong>BIOS 关了，操作系统层面任何软件都点不亮</strong>，因为 EC 根本不接指令。进 BIOS 确认一下，顺便看看有没有待更新的版本——灯光相关的 EC/BIOS 更新在 changelog 里经常写成 &quot;Improve lighting stability&quot;。</p>
+<blockquote>
+<p>刷 BIOS 有风险，但笔记本厂商的 EZ Flash / WinFlash 流程已经很成熟。电量插着、别断电，就行。</p>
+</blockquote>
+<h2 id="如果-ec-和-bios-都正常">如果 EC 和 BIOS 都正常</h2>
+<p>这时候才轮到软件层：</p>
+<pre><code class="language-powershell"># 完全卸载（用官方卸载工具，别只用&quot;添加或删除程序&quot;）
+# Armoury Crate Uninstall Tool 会清掉 WMI provider 和残留驱动
+
+# 然后确认服务能起来
+Start-Service &#39;asComSvc&#39; -ErrorAction SilentlyContinue
+Get-Service | ? Name -match &#39;asus|armoury&#39; | ft Status,Name
+</code></pre>
+<p>以及一个反直觉的点：<strong>先别装灯效软件</strong>。装好芯片组驱动和 ATK/热键驱动，重启，看 Fn 能不能控灯。能控说明底层通了，这时候再装灯效软件，它才只是&quot;加个 GUI&quot;。顺序反过来就容易把底层问题误判成软件问题。</p>
+<h2 id="排查顺序从上到下">排查顺序，从上到下</h2>
+<pre><code>① Fn 组合键测试         → 分清软件层 / 硬件层
+② Get-PnpDevice         → 设备节点在不在
+③ 关快速启动 + EC 复位   → 解决绝大多数&quot;莫名其妙&quot;
+④ 进 BIOS 看开关        → 解决&quot;怎么都点不亮&quot;
+⑤ 芯片组 / ATK 驱动      → 让设备正常报到
+⑥ 最后才是灯效软件       → 它只是发号施令的人
+</code></pre>
+<p>我一开始直接从第 ⑥ 步动手，所以折腾了两个小时。</p>
+<hr>
+<p>一句话总结：<strong>灯不亮的时候，先问&quot;谁在管这盏灯&quot;，而不是&quot;哪个软件该负责点亮它&quot;。</strong></p>
+]]></content:encoded>
+      <category>硬件</category>
+      <category>Windows</category>
+      <category>排查</category>
+    </item>
+  </channel>
+</rss>

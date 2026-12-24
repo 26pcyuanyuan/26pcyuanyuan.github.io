@@ -1,0 +1,16 @@
+{
+  "name": "blackhole-notes",
+  "version": "1.0.0",
+  "private": true,
+  "description": "黑洞手记 · 一个零框架的 Markdown 静态博客生成器",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node dev.mjs",
+    "new": "node build.mjs new",
+    "deploy": "node deploy.mjs"
+  },
+  "dependencies": {
+    "marked": "^15.0.0"
+  }
+}

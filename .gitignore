@@ -1,0 +1,16 @@
+# 依赖
+node_modules/
+
+# 系统 / 编辑器垃圾
+Thumbs.db
+desktop.ini
+.DS_Store
+*.log
+
+# 临时文件
+.tmp/
+*.tmp
+
+# 注意：生成的 HTML（index.html、posts/、archive/、about/、rss.xml、sitemap.xml）
+# 是【故意提交】的 —— GitHub Pages 直接托管这些静态文件，不需要在服务器上构建。
+# 如果你以后改用 GitHub Actions 自动构建，再把它们加进这里。
