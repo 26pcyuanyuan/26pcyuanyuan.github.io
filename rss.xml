@@ -6,7 +6,23 @@
     <description>一个人的博客，写得慢，想得久。</description>
     <language>zh-CN</language>
     <atom:link href="https://26pcyuanyuan.github.io/rss.xml" rel="self" type="application/rss+xml" />
-    <lastBuildDate>Thu, 24 Dec 2026 09:27:13 GMT</lastBuildDate>
+    <lastBuildDate>Fri, 25 Dec 2026 07:49:54 GMT</lastBuildDate>
+    <item>
+      <title>注册表学习</title>
+      <link>https://26pcyuanyuan.github.io/posts/registry-study/</link>
+      <guid isPermaLink="true">https://26pcyuanyuan.github.io/posts/registry-study/</guid>
+      <pubDate>Thu, 24 Dec 2026 16:00:00 GMT</pubDate>
+      <description><![CDATA[调用注册表，修改软硬件的设置：母项中包含子项，其中子项中的 run 可以管理开机自启动。]]></description>
+      <content:encoded><![CDATA[<p>调用注册表，修改软硬件的设置，母项中包含子项，其中子项中的 <code>run</code> 可以管理开机自启动：</p>
+<ul>
+<li><code>HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run</code></li>
+<li><code>HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Run</code></li>
+</ul>
+<p>就是这个。</p>
+]]></content:encoded>
+      <category>Windows</category>
+      <category>学习</category>
+    </item>
     <item>
       <title>又一次学写博客</title>
       <link>https://26pcyuanyuan.github.io/posts/my-first-post/</link>
