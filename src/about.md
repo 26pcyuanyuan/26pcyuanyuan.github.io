@@ -38,7 +38,7 @@ src/posts/*.md   →  build.mjs (Node + marked)  →  静态 HTML
 ## 联系
 
 - GitHub：[@26pcyuanyuan](https://github.com/26pcyuanyuan)
-- Email：<3510200463@qq.com>
+- Email：没邮箱，勿扰
 - RSS：[/rss.xml](/rss.xml)
 
 ---
