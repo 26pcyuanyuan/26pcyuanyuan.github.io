@@ -6,7 +6,57 @@
     <description>一个人的博客，写得慢，想得久。</description>
     <language>zh-CN</language>
     <atom:link href="https://26pcyuanyuan.github.io/rss.xml" rel="self" type="application/rss+xml" />
-    <lastBuildDate>Fri, 25 Dec 2026 11:54:54 GMT</lastBuildDate>
+    <lastBuildDate>Sat, 26 Dec 2026 05:56:43 GMT</lastBuildDate>
+    <item>
+      <title>网络行为法律风险速查笔记</title>
+      <link>https://26pcyuanyuan.github.io/posts/online-legal-risk-notes/</link>
+      <guid isPermaLink="true">https://26pcyuanyuan.github.io/posts/online-legal-risk-notes/</guid>
+      <pubDate>Fri, 25 Dec 2026 16:00:00 GMT</pubDate>
+      <description><![CDATA[关于个人翻墙、Telegram 使用与开盒行为的一般法律定性速查。]]></description>
+      <content:encoded><![CDATA[<table>
+<thead>
+<tr>
+<th>行为</th>
+<th>一般法律定性</th>
+<th>主要依据</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>个人购买、使用VPN翻墙</td>
+<td>行政违法（警告、罚款、没收违法所得）</td>
+<td>《计算机信息网络国际联网管理暂行规定》第6、14条</td>
+</tr>
+<tr>
+<td>出售、提供VPN或翻墙服务</td>
+<td>可能构成刑事犯罪（提供侵入工具罪等）</td>
+<td>《刑法》第285条</td>
+</tr>
+<tr>
+<td>翻墙后传播有害信息/造谣</td>
+<td>可能构成刑事犯罪</td>
+<td>寻衅滋事罪、诽谤罪等</td>
+</tr>
+<tr>
+<td>使用Telegram联系正常事务</td>
+<td>风险主要来自翻墙本身</td>
+<td>—</td>
+</tr>
+<tr>
+<td>用Telegram协助转账、发卡、引流</td>
+<td>可能构成帮信罪/掩隐罪</td>
+<td>《刑法》第287条之二、第312条</td>
+</tr>
+<tr>
+<td>搜集、公开、出售他人个人信息（开盒）</td>
+<td>行政违法，情节严重构成犯罪</td>
+<td>《刑法》第253条之一、《治安管理处罚法》第56条</td>
+</tr>
+</tbody></table>
+]]></content:encoded>
+      <category>法律</category>
+      <category>网络安全</category>
+      <category>笔记</category>
+    </item>
     <item>
       <title>关于 iPhone 手机的一些说明</title>
       <link>https://26pcyuanyuan.github.io/posts/iphone-security-lock/</link>
