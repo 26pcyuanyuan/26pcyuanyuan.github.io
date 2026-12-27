@@ -6,7 +6,7 @@
     <description>一个人的博客，写得慢，想得久。</description>
     <language>zh-CN</language>
     <atom:link href="https://26pcyuanyuan.github.io/rss.xml" rel="self" type="application/rss+xml" />
-    <lastBuildDate>Sun, 27 Dec 2026 03:19:18 GMT</lastBuildDate>
+    <lastBuildDate>Sun, 27 Dec 2026 08:55:41 GMT</lastBuildDate>
     <item>
       <title>CPU 入门笔记：架构、封装与主频参数</title>
       <link>https://26pcyuanyuan.github.io/posts/cpu-architecture-packaging-clock-notes/</link>
@@ -112,6 +112,62 @@
 ]]></content:encoded>
       <category>CPU</category>
       <category>计算机基础</category>
+      <category>学习笔记</category>
+    </item>
+    <item>
+      <title>Linux 远程连接入门：ssh、ip addr 与开关机命令</title>
+      <link>https://26pcyuanyuan.github.io/posts/linux-remote-connection-basic-commands/</link>
+      <guid isPermaLink="true">https://26pcyuanyuan.github.io/posts/linux-remote-connection-basic-commands/</guid>
+      <pubDate>Sat, 26 Dec 2026 16:00:00 GMT</pubDate>
+      <description><![CDATA[整理 Linux 远程连接的基本流程：查看 IP、使用 ssh 登录、确认主机指纹，以及退出、重启和关机命令。]]></description>
+      <content:encoded><![CDATA[<h2 id="登录前的准备">登录前的准备</h2>
+<p>Linux 里 <code>root</code> 是超级用户，登录后提示符常见为 <code>root@主机名:~#</code>；普通用户提示符通常是 <code>$</code>。使用哪种账号取决于服务器配置：不少云服务器默认提供普通用户（通过 <code>sudo</code> 提权），也可能允许 <code>root</code> 登录。</p>
+<p>连接前先确认两件事：要连的是哪台机器，以及它的 IP 地址。</p>
+<h2 id="查看-ip-地址ip-addr">查看 IP 地址：<code>ip addr</code></h2>
+<p>在目标 Linux 机器上执行：</p>
+<pre><code class="language-bash">ip addr
+</code></pre>
+<p>也可以写成 <code>ip a</code>。Shell 用空白分隔命令和参数，连续敲多个空格与一个空格等效，但命令拼写不能错。</p>
+<p>输出中找 <code>inet</code> 后面的 IPv4 地址，例如：</p>
+<pre><code class="language-text">inet 192.168.1.100/24 ...
+</code></pre>
+<ul>
+<li><code>127.0.0.1</code> 是本机回环地址，不是远程连接要填的地址。</li>
+<li>云服务器通常有内网 IP 和公网 IP：内网 IP 供同网络内访问，从外网连接要用公网 IP（以云控制台显示为准）。</li>
+</ul>
+<h2 id="使用-ssh-连接">使用 ssh 连接</h2>
+<p>在另一台电脑的终端里运行：</p>
+<pre><code class="language-bash">ssh 用户名@服务器IP
+</code></pre>
+<p>例如：</p>
+<pre><code class="language-bash">ssh root@192.168.1.100
+</code></pre>
+<p>首次连接一台新主机时，会看到类似这样的询问：</p>
+<pre><code class="language-text">Are you sure you want to continue connecting (yes/no/[fingerprint])?
+</code></pre>
+<p>确认主机无误后输入完整的 <code>yes</code> 并回车，而不是只输入 <code>y</code>。之后主机会被加入 <code>known_hosts</code>，再按提示输入密码或使用密钥。如果选择 <code>no</code>，这次连接会取消。</p>
+<h3 id="用-xshell-连接时">用 Xshell 连接时</h3>
+<p>Xshell 是一个 SSH 客户端。新建会话时填服务器的 IP、端口（默认 22）和用户名。注意区分：</p>
+<ul>
+<li>要填的是 Linux 服务器的地址，不是本机 Windows 的 <code>ipconfig</code> 结果；</li>
+<li>局域网 IP 和云服务器公网 IP 的用途不同；</li>
+<li>一个窗口对应一台主机，别把命令敲到错误的会话里。</li>
+</ul>
+<h2 id="退出与断开">退出与断开</h2>
+<ul>
+<li><code>logout</code>：退出当前的登录 shell。</li>
+<li><code>exit</code>：退出当前 shell；在 SSH 会话里通常就是断开连接，效果和 <code>Ctrl+D</code> 类似。</li>
+</ul>
+<p>如果只是进入了某个子 shell，<code>exit</code> 可能先退回上一层，并不等于一定断开了 SSH。</p>
+<h2 id="重启和关机">重启和关机</h2>
+<p>需要具备相应权限；普通用户要在命令前加 <code>sudo</code>。</p>
+<pre><code class="language-bash">reboot          # 重启
+shutdown -h now # 立即关机
+</code></pre>
+<p><code>shutdown -r now</code> 也能重启。远程服务器执行重启或关机后，SSH 会马上断开；关机后通常要到云控制台或现场重新开机，操作前先确认没有其他人正在使用。</p>
+]]></content:encoded>
+      <category>Linux</category>
+      <category>SSH</category>
       <category>学习笔记</category>
     </item>
     <item>
