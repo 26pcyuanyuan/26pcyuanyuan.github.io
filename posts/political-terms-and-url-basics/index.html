@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>一些知识的学习：左派右派与 URL 基础 · 黑洞手记</title>
+<meta name="description" content="区分左派/右派与左倾/右倾两组容易混淆的概念，并整理 URL 的基本要点以及它与 URI 的关系。" />
+<meta name="author" content="26pcyuanyuan" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="一些知识的学习：左派右派与 URL 基础 · 黑洞手记" />
+<meta property="og:description" content="区分左派/右派与左倾/右倾两组容易混淆的概念，并整理 URL 的基本要点以及它与 URI 的关系。" />
+<meta property="og:url" content="https://26pcyuanyuan.github.io/posts/political-terms-and-url-basics/" />
+<meta property="og:site_name" content="黑洞手记" />
+
+<link rel="alternate" type="application/rss+xml" title="黑洞手记" href="/rss.xml" />
+<link rel="stylesheet" href="/assets/style.css" />
+<meta property="article:published_time" content="2026-12-27" />
+</head>
+<body>
+<div class="bg bg--read">
+  <img class="bgimg" src="/assets/poster.jpg" alt="" />
+</div>
+<div class="progress" id="progress"></div>
+<header id="hdr">
+  <a class="brand" href="/">黑洞<span>·</span>手记</a>
+  <nav>
+    <a href="/">首页</a>
+    <a href="/archive/" class="active">文章</a>
+    <a href="/about/">关于</a>
+  </nav>
+</header>
+
+<main>
+  <article class="doc-wrap">
+    <div class="doc-head">
+      <div class="crumb"><a href="/">首页</a> / <a href="/archive/">文章</a></div>
+      
+      <h1>一些知识的学习：左派右派与 URL 基础</h1>
+      <div class="doc-meta">
+        <time datetime="2026-12-27">2026年12月27日</time>
+        <span>约 1 分钟</span>
+        <span>789 字</span>
+        <span class="tag">政治</span><span class="tag">网络基础</span><span class="tag">学习笔记</span>
+      </div>
+    </div>
+    
+    <nav class="toc">
+  <b>本文目录</b>
+  <ol>
+    <li class="lv2"><a href="#左派右派立场与倾向">左派、右派：立场与倾向</a></li>
+    <li class="lv2"><a href="#左倾右倾路线与方法上的偏差">左倾、右倾：路线与方法上的偏差</a></li>
+    <li class="lv2"><a href="#url统一资源定位符">URL：统一资源定位符</a></li>
+    <li class="lv3"><a href="#几个容易忽略的要点">几个容易忽略的要点</a></li>
+  </ol>
+</nav>
+    <div class="prose">
+<h2 id="左派右派立场与倾向">左派、右派：立场与倾向<a class="anchor" href="#左派右派立场与倾向" aria-hidden="true">#</a></h2>
+<ul>
+<li><strong>左派 / 左翼</strong>：通常更强调社会平等、公平分配和制度改革，倾向通过政策或变革解决社会问题。</li>
+<li><strong>右派 / 右翼</strong>：通常更强调秩序、传统、个人自由和市场机制，倾向稳健、渐进的调整。</li>
+</ul>
+<p>这组概念源于 1789 年法国大革命时期的议会座位：支持变革的人坐在左侧，维护旧秩序的人坐在右侧。</p>
+<blockquote>
+<p>左派与右派描述的是政治立场和倾向；在不同国家、不同历史阶段，这些词的具体含义并不完全相同。</p>
+</blockquote>
+<h2 id="左倾右倾路线与方法上的偏差">左倾、右倾：路线与方法上的偏差<a class="anchor" href="#左倾右倾路线与方法上的偏差" aria-hidden="true">#</a></h2>
+<ul>
+<li><strong>“左”倾</strong>：通常表现为脱离实际、急躁冒进、盲目扩大行动，或高估有利条件。</li>
+<li><strong>右倾</strong>：通常表现为思想保守、行动迟缓、妥协退让，在应当推进时不敢推进。</li>
+</ul>
+<p>它们讨论的是路线和方法上的偏差，并不等同于“左派”和“右派”：立场和执行方法是两个层面。</p>
+<ul>
+<li>不能说“左派就是左倾，右派就是右倾”。</li>
+<li>一个追求进步、变革的人，也可能因为脱离实际而犯“左”倾错误。</li>
+<li>一个强调稳健的人，也可能在行动中出现右倾保守的问题。</li>
+</ul>
+<h2 id="url统一资源定位符">URL：统一资源定位符<a class="anchor" href="#url统一资源定位符" aria-hidden="true">#</a></h2>
+<p>URL（Uniform Resource Locator）是统一资源定位符。它本质上是资源的地址，不一定指向网页，也可以指向图片、视频、API、文件或邮件链接。</p>
+<h3 id="几个容易忽略的要点">几个容易忽略的要点<a class="anchor" href="#几个容易忽略的要点" aria-hidden="true">#</a></h3>
+<ol>
+<li><strong>协议很重要</strong>：<code>http://</code> 和 <code>https://</code> 是不同协议；后者在 HTTP 的基础上使用 TLS 加密传输。</li>
+<li><strong>域名不区分大小写</strong>：<code>Example.com</code> 和 <code>example.com</code> 指向同一域名；但路径和参数是否区分大小写取决于服务器，不能假设它们等价。</li>
+<li><strong>特殊字符需要编码</strong>：空格常编码为 <code>%20</code>，中文通常会转成 UTF-8 字节的百分号编码。</li>
+<li><strong>URL 和 URI 不完全一样</strong>：URL 是 URI（Uniform Resource Identifier，统一资源标识符）的一种，更强调“定位”；日常交流中说 URL 基本够用。</li>
+</ol>
+
+    </div>
+    <nav class="pager">
+    <a class="prev" href="/posts/linux-remote-connection-basic-commands/"><span class="dir">← 上一篇</span><span class="t">Linux 远程连接入门：ssh、ip addr 与开关机命令</span></a>
+    <a class="next" href="/posts/hiddify-ios-network-architecture-routing-load-balancing/"><span class="dir">下一篇 →</span><span class="t">Hiddify（iOS）全链路网络架构、分流路由与负载均衡专业总表（脱敏版）</span></a>
+  </nav>
+  </article>
+</main>
+<footer id="contact">
+  <div>© 2026 黑洞手记 · 用 HTML 和一点耐心写成</div>
+  <div><a href="/rss.xml">RSS</a> · <a href="https://github.com/26pcyuanyuan">GitHub</a> · <a href="mailto:3510200463@qq.com">Email</a></div>
+</footer>
+<button class="sound" id="snd" title="开启声音" aria-label="开启声音">
+  <svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 1.2v2.1a8.9 8.9 0 0 1 0 17.4v2.1a11 11 0 0 0 0-21.6z"/></svg>
+</button>
+<script src="/assets/app.js" defer></script>
+
+</body>
+</html>
